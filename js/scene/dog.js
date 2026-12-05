@@ -270,16 +270,11 @@ export function drawDog(ctx, L, J, p, scale) {
     ctx.fill();
     ctx.restore();
   }
-  // 볼
-  ctx.fillStyle = 'rgba(242,160,152,0.42)';
-  ctx.beginPath();
-  ctx.ellipse(12.2, -4.6, 2.8, 1.9, 0, 0, TAU);
-  ctx.fill();
-  // 눈
+  // 눈 — 강아지가 실제로 짓는 눈만: 또렷한 눈, 편안히 반쯤 감은 눈, 감은 눈
   const eye = p.blink ? 'closed' : p.eye;
   ctx.strokeStyle = EYE;
   ctx.lineCap = 'round';
-  ctx.lineWidth = 1.25;
+  ctx.lineJoin = 'round';
   if (eye === 'open') {
     ctx.fillStyle = EYE;
     ctx.beginPath();
@@ -289,15 +284,23 @@ export function drawDog(ctx, L, J, p, scale) {
     ctx.beginPath();
     ctx.arc(11.9, -10.7, 0.5, 0, TAU);
     ctx.fill();
-  } else if (eye === 'happy') {
+  } else if (eye === 'soft') {
+    // 눈꺼풀이 위에서 살짝 내려온, 느긋한 눈
+    ctx.fillStyle = EYE;
     ctx.beginPath();
-    ctx.moveTo(9.6, -9.3);
-    ctx.quadraticCurveTo(11.5, -12, 13.4, -9.3);
+    ctx.ellipse(11.4, -9.75, 1.45, 1.35, 0, 0.12, Math.PI - 0.12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(9.7, -9.65);
+    ctx.quadraticCurveTo(11.4, -10.15, 13.1, -9.65);
     ctx.stroke();
   } else {
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(9.6, -10.4);
-    ctx.quadraticCurveTo(11.5, -8.5, 13.4, -10.4);
+    ctx.moveTo(9.8, -9.8);
+    ctx.quadraticCurveTo(11.4, -9.4, 13, -9.8);
     ctx.stroke();
   }
   // 코
@@ -309,24 +312,37 @@ export function drawDog(ctx, L, J, p, scale) {
   ctx.beginPath();
   ctx.arc(19, -7.2, 0.5, 0, TAU);
   ctx.fill();
-  // 입
-  if (p.mouth > 0.1) {
-    ctx.fillStyle = '#7a4440';
+  // 입 — 사람처럼 웃는 입꼬리 없이, 코에서 내려와 뒤로 흐르는 입술선.
+  // 많이 뛰었을 때만 아래턱이 내려가고 혀가 살짝 나와 헐떡여요.
+  const m = p.mouth;
+  if (m > 0.12) {
+    const d = 2.4 * m;
+    ctx.fillStyle = '#5e3c38';
     ctx.beginPath();
-    ctx.ellipse(16.6, -2.6, 2.2, 1.9 * p.mouth, 0, 0, TAU);
+    ctx.moveTo(14.9, -3.0);
+    ctx.lineTo(18.9, -3.6);
+    ctx.quadraticCurveTo(18.7, -3.4 + d, 17.7, -3.2 + d);
+    ctx.quadraticCurveTo(16.2, -3.1 + d * 0.55, 14.9, -3.0);
     ctx.fill();
-    ctx.fillStyle = '#ef9a98';
+    ctx.fillStyle = '#e39592';
     ctx.beginPath();
-    ctx.ellipse(16.6, -1.9, 1.4, 1 * p.mouth, 0, 0, TAU);
+    ctx.ellipse(17.1, -2.9 + d * 0.8, 1.25, 0.5 + 1.05 * m, 0.12, 0, TAU);
     ctx.fill();
-  } else {
-    ctx.strokeStyle = 'rgba(70,55,45,0.55)';
-    ctx.lineWidth = 0.9;
+    ctx.strokeStyle = 'rgba(150,80,78,0.45)';
+    ctx.lineWidth = 0.5;
     ctx.beginPath();
-    ctx.moveTo(15.4, -3.6);
-    ctx.quadraticCurveTo(17, -2.4, 18.6, -3.8);
+    ctx.moveTo(17.1, -2.6 + d * 0.5);
+    ctx.lineTo(17.15, -2.9 + d * 0.8 + 0.4 * m);
     ctx.stroke();
   }
+  ctx.strokeStyle = 'rgba(64,50,42,0.5)';
+  ctx.lineWidth = 0.85;
+  ctx.beginPath();
+  ctx.moveTo(19.3, -5.1);
+  ctx.lineTo(18.9, -3.6);
+  if (m <= 0.12) ctx.quadraticCurveTo(16.9, -3.05, 14.9, -3.0);
+  else ctx.lineTo(14.9, -3.0);
+  ctx.stroke();
   ctx.restore();
 
   ctx.restore();
@@ -352,16 +368,16 @@ export function basePose() {
 export function staticPose(act, x, y, dir = 1) {
   const p = Object.assign(basePose(), { x, y, dir, tail: 0.25 });
   switch (act) {
-    case 'hop': case 'spin': Object.assign(p, { jump: 8, eye: 'happy', mouth: 0.8, tail: 0.5, legAmp: 0.3, legPhase: 1 }); break;
-    case 'zoom': Object.assign(p, { eye: 'happy', mouth: 0.6, legAmp: 0.75, legPhase: 1.2, bob: 1.5, earFlap: 0.25 }); break;
-    case 'splash': Object.assign(p, { jump: 3, eye: 'happy', mouth: 0.6, tail: 0.5, headUp: -0.15 }); break;
-    case 'bask': Object.assign(p, { lie: 1, eye: 'happy', tail: 0.1 }); break;
+    case 'hop': case 'spin': Object.assign(p, { jump: 8, eye: 'open', mouth: 0.5, tail: 0.5, legAmp: 0.3, legPhase: 1 }); break;
+    case 'zoom': Object.assign(p, { eye: 'open', mouth: 0.6, legAmp: 0.75, legPhase: 1.2, bob: 1.5, earFlap: 0.25 }); break;
+    case 'splash': Object.assign(p, { jump: 3, eye: 'open', mouth: 0.4, tail: 0.5, headUp: -0.15 }); break;
+    case 'bask': Object.assign(p, { lie: 1, eye: 'soft', tail: 0.1 }); break;
     case 'gaze': Object.assign(p, { sit: 1, headUp: -0.42 }); break;
-    case 'catch': Object.assign(p, { jump: 10, headUp: -0.5, mouth: 1 }); break;
-    case 'roll': Object.assign(p, { lie: 1, eye: 'happy', rot: -0.5, mouth: 0.6 }); break;
+    case 'catch': Object.assign(p, { jump: 10, headUp: -0.5, mouth: 0.8 }); break;
+    case 'roll': Object.assign(p, { lie: 1, eye: 'soft', rot: -0.5, mouth: 0.35 }); break;
     case 'sniff': Object.assign(p, { headUp: 0.4, legAmp: 0.25, legPhase: 0.6 }); break;
     case 'tilt': Object.assign(p, { sit: 0.9, headTilt: 0.26 }); break;
-    case 'sit': Object.assign(p, { sit: 1, eye: 'happy' }); break;
+    case 'sit': Object.assign(p, { sit: 1, eye: 'soft' }); break;
     case 'sleep': case 'rest': Object.assign(p, { lie: 1, eye: 'closed', headUp: 0.12 }); break;
     case 'shake': Object.assign(p, { eye: 'closed', rot: 0.08 }); break;
     case 'stand': default: break;
@@ -498,8 +514,8 @@ export class Pup {
           o.tailAmp = 0.35;
           o.tailSpeed = 6;
           if (this.fast) {
-            o.eye = 'happy';
-            o.mouth = 0.5;
+            o.eye = 'open';
+            o.mouth = 0.45;
             o.earFlap = Math.sin(env.t * 16) * 0.2;
           }
         }
@@ -561,7 +577,7 @@ export class Pup {
           o.bob = Math.abs(Math.sin(p.legPhase));
         } else {
           o.lie = 1;
-          o.eye = env.breath > 0.6 ? 'closed' : 'happy';
+          o.eye = env.breath > 0.6 ? 'closed' : 'soft';
           o.headUp = 0.1;
           o.bob = -env.breath * 1.1;
           o.tailAmp = 0.08;
@@ -578,7 +594,7 @@ export class Pup {
             p.legPhase += dt * 11;
             o.legAmp = 0.55;
             o.bob = Math.abs(Math.sin(p.legPhase));
-            o.mouth = 0.3;
+            o.mouth = 0;
             o.tailAmp = 0.45;
             o.tailSpeed = 9;
           } else {
@@ -588,8 +604,8 @@ export class Pup {
           }
         } else {
           o.sit = 1;
-          o.eye = 'happy';
-          o.mouth = 0.5;
+          o.eye = 'soft';
+          o.mouth = 0;
           o.tailAmp = 0.6;
           o.tailSpeed = 18;
           if (this.u > 4.5) this.set('idle', 2);
@@ -644,8 +660,8 @@ export class Pup {
     switch (this.act) {
       case 'hop':
         o.jump = Math.abs(Math.sin(u * 5.6)) * (4 + lv * 3);
-        o.eye = 'happy';
-        o.mouth = 0.8;
+        o.eye = 'open';
+        o.mouth = 0.5;
         o.tailSpeed = 22;
         o.tailAmp = 0.6;
         o.legAmp = 0.25;
@@ -665,8 +681,8 @@ export class Pup {
         p.legPhase += dt * 20;
         o.legAmp = 0.8;
         o.bob = Math.abs(Math.sin(p.legPhase)) * 2.2;
-        o.eye = 'happy';
-        o.mouth = 0.7;
+        o.eye = 'open';
+        o.mouth = 0.6;
         o.earFlap = Math.sin(env.t * 18) * 0.28;
         o.tailAmp = 0.5;
         o.tailSpeed = 14;
@@ -677,8 +693,8 @@ export class Pup {
         o.jump = Math.abs(s) * (2.5 + lv);
         if ((ad.last ?? 1) * s < 0) this.emit('droplets');
         ad.last = s;
-        o.eye = 'happy';
-        o.mouth = 0.5;
+        o.eye = 'open';
+        o.mouth = 0.4;
         o.tailSpeed = 14;
         o.tailAmp = 0.5;
         o.headUp = -0.12;
@@ -686,7 +702,7 @@ export class Pup {
       }
       case 'bask':
         o.lie = 1;
-        o.eye = 'happy';
+        o.eye = 'soft';
         o.tailAmp = 0.12;
         o.tailSpeed = 2;
         o.bob = Math.sin(u * 1.4) * 0.5;
@@ -704,10 +720,10 @@ export class Pup {
         if (ph < 0.48) {
           o.jump = Math.sin((ph / 0.48) * Math.PI) * (10 + lv * 2);
           o.headUp = -0.55;
-          o.mouth = ph > 0.18 ? 1 : 0.3;
+          o.mouth = ph > 0.18 ? 0.8 : 0.25;
         } else {
           o.headUp = -0.28;
-          o.mouth = 0.2;
+          o.mouth = 0.15;
         }
         o.tailAmp = 0.45;
         o.tailSpeed = 10;
@@ -719,12 +735,12 @@ export class Pup {
         } else if (u < 2.9) {
           o.lie = 1;
           o.rot = -(((u - 0.5) / 1.2) * TAU);
-          o.eye = 'happy';
-          o.mouth = 0.6;
+          o.eye = 'soft';
+          o.mouth = 0.35;
           p.x = clamp(p.x + p.dir * 16 * S * dt, minX, maxX);
           if (Math.random() < dt * 6) this.emit('leafpuff');
         } else {
-          o.eye = 'happy';
+          o.eye = 'soft';
           o.tailAmp = 0.5;
           o.tailSpeed = 14;
         }
@@ -749,14 +765,14 @@ export class Pup {
       case 'spin':
         p.dir = Math.floor(u / 0.26) % 2 ? 1 : -1;
         o.jump = Math.abs(Math.sin(u * 12)) * 2.5;
-        o.eye = 'happy';
-        o.mouth = 0.6;
+        o.eye = 'open';
+        o.mouth = 0.4;
         o.tailAmp = 0.6;
         o.tailSpeed = 20;
         break;
       case 'sit':
         o.sit = 1;
-        o.eye = u % 3 < 2 ? 'open' : 'happy';
+        o.eye = u % 3 < 2 ? 'open' : 'soft';
         o.tailAmp = 0.25;
         break;
       case 'sleep':
@@ -778,7 +794,7 @@ export class Pup {
           o.earFlap = Math.sin(u * 40) * 0.4;
           if (Math.random() < dt * 14) this.emit('droplets', { few: true });
         } else {
-          o.eye = 'happy';
+          o.eye = 'open';
           o.tailAmp = 0.4;
           o.tailSpeed = 10;
         }
@@ -786,8 +802,8 @@ export class Pup {
       }
       case 'wag':
         o.jump = u < 0.35 ? Math.sin((u / 0.35) * Math.PI) * 5 : 0;
-        o.eye = 'happy';
-        o.mouth = 0.6;
+        o.eye = u < 0.7 ? 'open' : 'soft';
+        o.mouth = 0;
         o.tailSpeed = 26;
         o.tailAmp = 0.7;
         break;

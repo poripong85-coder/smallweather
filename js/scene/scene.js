@@ -298,7 +298,7 @@ export class Scene {
       down = { ...p, t: performance.now(), onDog: this.dog && this.dog.hit(p.x, p.y, this.S) };
       clearTimeout(holdTimer);
       if (this.resting) return;
-      if (down.onDog) {
+      if (down.onDog && !this.noRest) {
         holdTimer = setTimeout(() => {
           if (!down) return;
           down.held = true;

@@ -95,7 +95,7 @@ const app = {
   tick() {
     const d = now();
     $('#date').textContent = headerLine(d);
-    document.documentElement.classList.toggle('night', isNightHour(hourOf(d)));
+    document.documentElement.classList.toggle('night', isNightHour(hourOf(d)) && SHELL_VIEWS.includes(this.viewName));
     if (dateKey(d) !== this.lastDay) {
       this.lastDay = dateKey(d);
       if (S.dog && this.viewName === 'home') this.route(true);

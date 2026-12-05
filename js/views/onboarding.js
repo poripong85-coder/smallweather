@@ -3,8 +3,8 @@ import { S, commit } from '../store.js';
 import { DOGS, dogById } from '../data/dogs.js';
 import { h, esc, fill, josa, casual, uid } from '../util.js';
 import { icon } from '../icons.js';
-import { snapshot } from '../scene/scene.js';
-import { now, dateKey, seasonOf, hourOf, longDate, dayDiff } from '../time.js';
+import { snapshot, Scene } from '../scene/scene.js';
+import { dateKey, longDate, dayDiff } from '../time.js';
 import { sheet, holdButton, toast } from '../ui.js';
 import { noteAdoption } from '../diary.js';
 import { decodeLetter, clearLetterParam } from '../letter.js';
@@ -12,17 +12,15 @@ import { track } from '../analytics.js';
 
 const PLEDGE = '나는 이 아이를 비교하지 않고,<br>계절을 함께 나누겠습니다.';
 
-function heroImg(w, h, extra = {}) {
-  const d = now();
-  return snapshot({ w, h, season: seasonOf(d), hour: hourOf(d), theme: 'meadow', dogId: 'monggeul', act: 'stand', dogX: 0.5, dogScale: (h * 0.16) / 56, ...extra });
-}
+// 첫 화면은 시간과 상관없이 언제나 다정한 봄 아침의 들판
+const FIRST_WORLD = { season: 'spring', hour: 9.6, theme: 'meadow', garden: { flowers: true } };
 
 /* ---------- 1. 작은 친구를 만나기 전에 ---------- */
 export function welcomeView(app) {
   const past = S.past.at(-1);
   const el = h(`<section class="onb">
-    <div class="onb-hero">
-      <img alt="" src="${heroImg(440, 300)}">
+    <div class="onb-hero live">
+      <div class="onb-stage" aria-label="봄 아침 들판에서 하얀 강아지가 놀고 있어요"></div>
       <div class="onb-brand">${icon('cloud')}<span>작은 날씨</span></div>
     </div>
     <div class="onb-body">
@@ -45,11 +43,19 @@ export function welcomeView(app) {
   </section>`);
   el.querySelector('[data-go-meet]').addEventListener('click', () => app.go('meet'));
   el.querySelector('[data-letter]').addEventListener('click', () => openLetterInput(app));
+  // 살아 움직이는 작은 들판: 강아지를 톡 누르면 반가워하고, 풀밭을 누르면 다가와요
+  const scene = new Scene();
+  scene.noRest = true;
+  scene.setCalm(S.prefs.calm);
+  scene.setDog('monggeul');
+  scene.setWorld(FIRST_WORLD);
+  el.onMount = () => scene.mount(el.querySelector('.onb-stage'));
+  el.onUnmount = () => scene.unmount();
   return el;
 }
 
 /* ---------- 2. 오늘 만날 수 있는 아이들 ---------- */
-const PORTRAIT = { monggeul: ['drizzle', 'splash', 'spring'], toto: ['wind', 'zoom', 'summer'], bami: ['star', 'gaze', 'summer', 22], bori: ['sun', 'bask', 'autumn'], kongi: ['leaf', 'roll', 'autumn'] };
+const PORTRAIT = { monggeul: ['drizzle', 'splash', 'spring'], toto: ['wind', 'zoom', 'summer'], bami: ['star', 'gaze', 'summer', 19.3], bori: ['sun', 'bask', 'autumn'], kongi: ['leaf', 'roll', 'autumn'] };
 
 export function portrait(id, w = 150, hgt = 116) {
   const [exp, act, season, hour] = PORTRAIT[id];

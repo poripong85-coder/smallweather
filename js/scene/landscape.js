@@ -27,15 +27,15 @@ export const PAL = {
 
 /* 하늘 시간표 (null 은 계절 기본색) */
 const SKY_KEYS = [
-  { h: 0, top: '#1a2544', bot: '#33446a', tint: '#2a3660', ta: 0.56, stars: 1 },
-  { h: 4.7, top: '#1c2746', bot: '#38486e', tint: '#2a3660', ta: 0.54, stars: 1 },
+  { h: 0, top: '#2b3b68', bot: '#5a6b9c', tint: '#3d4d84', ta: 0.42, stars: 1 },
+  { h: 4.7, top: '#2e3e6b', bot: '#60719f', tint: '#3d4d84', ta: 0.4, stars: 1 },
   { h: 6.1, top: '#8d9ec8', bot: '#f1c6b5', tint: '#e7b6a4', ta: 0.16, stars: 0.15 },
   { h: 7.6, top: null, bot: null, tint: null, ta: 0, stars: 0 },
   { h: 16, top: null, bot: null, tint: null, ta: 0, stars: 0 },
   { h: 17.4, top: '#b0c1dc', bot: '#f5d5a5', tint: '#efc386', ta: 0.15, stars: 0 },
   { h: 18.7, top: '#59628f', bot: '#e2a38f', tint: '#8579a9', ta: 0.3, stars: 0.35 },
-  { h: 19.9, top: '#1c2746', bot: '#38486e', tint: '#2a3660', ta: 0.54, stars: 1 },
-  { h: 24, top: '#1a2544', bot: '#33446a', tint: '#2a3660', ta: 0.56, stars: 1 },
+  { h: 19.9, top: '#2e3e6b', bot: '#60719f', tint: '#3d4d84', ta: 0.4, stars: 1 },
+  { h: 24, top: '#2b3b68', bot: '#5a6b9c', tint: '#3d4d84', ta: 0.42, stars: 1 },
 ];
 
 export function skyAt(season, hour) {

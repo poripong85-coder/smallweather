@@ -2,7 +2,7 @@
   VOICE   다정하고 조용한 그림책. 말수가 적고 여백이 많다.
   IDEA    손바닥만 한 창으로 들여다보는 작은 정원, 그 아래 연한 쑥색 종이 카드.
   PICTURE 캔버스에 그린 수채풍 언덕과 강아지가 화면의 60% 이상을 채운다.
-  COLOUR  쑥색 종이 #eef0e6, 짙은 덤불 초록, 먹색 글자. 밤에는 같은 생각을 남색으로.
+  COLOUR  쑥색 종이 #eef0e6, 짙은 덤불 초록, 먹색 글자. 밤에는 같은 종이에 달빛이 드는 정도로만.
   TYPE    고운바탕(이야기·제목) + 고운돋움(안내). 네 가지 크기.
   LAYOUT  폰 한 손 크기 기둥. 위: 날짜 띠, 가운데: 장면, 아래: 마음 한 줄과 날씨 선물, 맨 아래: 세 갈래 길.
 */
@@ -28,19 +28,17 @@
   --outer: #e6e9dd;
 }
 :root.night {
-  --paper: #1e2333;
-  --sage: #252b3c;
-  --sage-2: #2f364a;
-  --line: #3a4258;
-  --ink: #eef0f4;
-  --ink-2: #b6bccc;
-  --ink-3: #8a93a8;
-  --green: #8faa70;
-  --green-d: #b9cf9a;
-  --chip: #2b3245;
-  --card: #283044;
-  --outer: #161a26;
-  --shadow: 0 8px 26px rgba(0, 0, 0, 0.3);
+  --paper: #f1f2f6;
+  --sage: #e6e9f0;
+  --sage-2: #dadfe9;
+  --line: #cdd3df;
+  --ink: #252a36;
+  --ink-2: #5e6678;
+  --ink-3: #8d95a6;
+  --chip: #eceef4;
+  --card: #f8f9fb;
+  --outer: #dfe3eb;
+  --shadow: 0 8px 26px rgba(50, 60, 90, 0.1);
 }
 
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
@@ -201,7 +199,6 @@ button { cursor: pointer; }
 .gift:hover { background: rgba(255, 255, 255, 0.45); }
 .gift:active { transform: scale(0.94); }
 .gift.on { background: var(--card); box-shadow: 0 2px 10px rgba(60, 72, 40, 0.1); }
-:root.night .gift:hover { background: rgba(255, 255, 255, 0.06); }
 .home.resting .panel { opacity: 0.55; transition: opacity 0.6s; }
 
 /* ---------- 페이지 공통 ---------- */
@@ -236,7 +233,6 @@ button { cursor: pointer; }
   transition: transform 0.15s, background 0.2s, opacity 0.2s;
 }
 .btn:hover { background: var(--green-d); }
-:root.night .btn:hover { background: #7f9a62; }
 .btn:active { transform: scale(0.98); }
 .btn:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
 .btn .ic { width: 20px; height: 20px; }
@@ -297,8 +293,10 @@ button { cursor: pointer; }
 /* ---------- 처음 만나기 ---------- */
 .onb { height: 100%; overflow-y: auto; background: var(--paper); overscroll-behavior: contain; }
 .onb-hero { position: relative; height: 270px; overflow: hidden; }
+.onb-hero.live { height: clamp(330px, 58vh, 500px); background: #cfe3f0; }
+.onb-stage { position: absolute; inset: 0; }
 .onb-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.onb-hero::after { content: ''; position: absolute; inset: auto 0 0; height: 70px; background: linear-gradient(transparent, var(--paper)); }
+.onb-hero::after { content: ''; position: absolute; inset: auto 0 0; height: 70px; background: linear-gradient(transparent, var(--paper)); pointer-events: none; }
 .onb-brand {
   position: absolute; z-index: 1; top: calc(16px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
   display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 10px; border-radius: 99px;
