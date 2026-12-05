@@ -1,0 +1,13 @@
+{
+  "name": "작은 날씨",
+  "short_name": "작은 날씨",
+  "description": "강아지와 함께 계절을 살아가는 작은 웹게임",
+  "lang": "ko",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f7f7f1",
+  "theme_color": "#eef0e6",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
