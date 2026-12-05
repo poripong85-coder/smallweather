@@ -11,7 +11,7 @@ export const DOGS = [
     favorite: 'drizzle',
     look: {
       body: '#fbfaf5', shade: '#e3e2d7', line: 'rgba(92,100,80,.32)', ear: '#f2f0e6',
-      earType: 'floppy', puff: 3.6, tail: 'pom',
+      earType: 'floppy', puff: 4, tail: 'pom', coat: 'curly',
     },
     story: [
       '비가 그친 오후, 이끼 낀 돌담 아래에서 처음 발견된 아이예요.',
@@ -21,6 +21,7 @@ export const DOGS = [
     habit: '물웅덩이 앞에서 한참 서 있기',
     speed: 0.75,
     idle: { walk: 2, sit: 3, sniff: 1.5, nap: 2, idle: 2 },
+    quirks: { look: 1.4, loaf: 1.4, pounce: 0.25, dig: 0.2, butterfly: 0.7, shake: 0.45 },
     moods: {
       any: ['{dog이}는 오늘 비가 좋아요.', '{dog이}는 오늘 조용한 게 좋아요.', '{dog이}는 이끼 냄새를 좋아해요.'],
       spring: ['{dog이}는 오늘 봄비를 기다려요.'],
@@ -54,7 +55,7 @@ export const DOGS = [
     favorite: 'wind',
     look: {
       body: '#fcf9f2', shade: '#e6ddcc', line: 'rgba(110,90,60,.32)', ear: '#c8956a',
-      earType: 'floppy', puff: 2.5, tail: 'pom', patch: '#dcb084', tailCol: '#dcb084', scarf: '#f0c958',
+      earType: 'floppy', puff: 3, tail: 'pom', coat: 'soft', patch: '#dcb084', tailCol: '#dcb084', scarf: '#f0c958',
     },
     story: [
       '바다가 보이는 언덕에서 바람을 따라 이곳까지 왔어요.',
@@ -64,6 +65,7 @@ export const DOGS = [
     habit: '민들레 씨앗 쫓아 달리기',
     speed: 1.2,
     idle: { walk: 4, sit: 1, sniff: 2.5, nap: 1, idle: 1.5 },
+    quirks: { look: 1.6, pounce: 1.3, butterfly: 1.5, dig: 0.6, loaf: 0.5 },
     moods: {
       any: ['{dog이}는 오늘 바람이 궁금해요.', '{dog이}는 오늘 언덕 너머가 궁금해요.'],
       spring: ['{dog이}는 오늘 민들레 씨앗을 쫓고 싶어요.'],
@@ -97,7 +99,7 @@ export const DOGS = [
     favorite: 'star',
     look: {
       body: '#a9aeb3', shade: '#8b9197', line: 'rgba(50,56,64,.34)', ear: '#90969c', earIn: '#d8c4bd',
-      earType: 'pointy', puff: 2.6, tail: 'plume', muzzle: '#f6f5f0', belly: '#f6f5f0',
+      earType: 'pointy', puff: 3, tail: 'plume', coat: 'soft', muzzle: '#f6f5f0', belly: '#f6f5f0',
     },
     story: [
       '달이 밝던 밤, 오래된 느티나무 그늘에서 잠들어 있던 아이예요.',
@@ -107,6 +109,7 @@ export const DOGS = [
     habit: '나무 그늘에서 별 기다리기',
     speed: 0.7,
     idle: { walk: 1.5, sit: 3.5, sniff: 1, nap: 2, idle: 2 },
+    quirks: { look: 1.8, loaf: 1.3, yawn: 0.8, pounce: 0.2, dig: 0.2, butterfly: 0.4 },
     nightOwl: true,
     moods: {
       any: ['{dog이}는 오늘 고요한 게 좋아요.', '{dog이}는 오늘 나무 그늘이 좋아요.'],
@@ -141,7 +144,7 @@ export const DOGS = [
     favorite: 'sun',
     look: {
       body: '#edc994', shade: '#d4a86c', line: 'rgba(120,80,40,.32)', ear: '#e2b475', earIn: '#f6dcb8',
-      earType: 'pointy', puff: 1.1, tail: 'curl', muzzle: '#fbf0dc', belly: '#fbf0dc',
+      earType: 'pointy', puff: 2.1, tail: 'curl', coat: 'soft', muzzle: '#fbf0dc', belly: '#fbf0dc',
     },
     story: [
       '보리밭 끝 양지바른 돌 위에서 낮잠을 자던 아이예요.',
@@ -151,6 +154,7 @@ export const DOGS = [
     habit: '햇볕 드는 자리 먼저 찾기',
     speed: 0.65,
     idle: { walk: 1.5, sit: 2, sniff: 1, nap: 4, idle: 2 },
+    quirks: { loaf: 2, yawn: 1, stretch: 1.2, scratch: 0.8, pounce: 0.2, butterfly: 0.4 },
     moods: {
       any: ['{dog이}는 오늘 햇볕이 좋아요.', '{dog이}는 오늘 느긋한 게 좋아요.'],
       spring: ['{dog이}는 오늘 들꽃 냄새가 좋아요.'],
@@ -184,7 +188,7 @@ export const DOGS = [
     favorite: 'leaf',
     look: {
       body: '#8d6c54', shade: '#6f533f', line: 'rgba(50,34,24,.4)', ear: '#6c513f',
-      earType: 'floppy', puff: 3.2, tail: 'pom', muzzle: '#ead8c2',
+      earType: 'floppy', puff: 3.6, tail: 'pom', coat: 'curly', muzzle: '#ead8c2',
     },
     story: [
       '도토리나무 아래 낙엽 더미 속에서 꼬리만 내밀고 있던 아이예요.',
@@ -194,6 +198,7 @@ export const DOGS = [
     habit: '낙엽 더미에 숨기',
     speed: 1.15,
     idle: { walk: 3.5, sit: 1, sniff: 2, nap: 1, idle: 1.5 },
+    quirks: { dig: 1.6, pounce: 1.5, butterfly: 1, shake: 0.6, look: 0.8 },
     moods: {
       any: ['{dog이}는 오늘 놀고 싶어요.', '{dog이}는 오늘 바스락 소리가 좋아요.'],
       spring: ['{dog이}는 오늘 꽃잎을 쫓고 싶어요.'],

@@ -59,7 +59,7 @@ const PORTRAIT = { monggeul: ['drizzle', 'splash', 'spring'], toto: ['wind', 'zo
 
 export function portrait(id, w = 150, hgt = 116) {
   const [exp, act, season, hour] = PORTRAIT[id];
-  return snapshot({ w, h: hgt, season, hour: hour ?? 13, exp, act: act === 'roll' ? 'hop' : act, dogId: id, dogX: 0.5, dogScale: (hgt * 0.5) / 56 });
+  return snapshot({ w, h: hgt, season, hour: hour ?? 13, exp, act: act === 'roll' ? 'hop' : act, dogId: id, dogX: 0.5, dogScale: (hgt * 0.62) / 56 });
 }
 
 export function meetView(app) {

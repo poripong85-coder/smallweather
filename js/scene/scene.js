@@ -2,7 +2,7 @@
 import { TAU, rng, clamp, approach, mix, rgba } from '../util.js';
 import { PAL, skyAt, celestial, geo, drawSky, drawLand, gardenSpot, drawGardenItem, drawPresent } from './landscape.js';
 import { Weather } from './weather.js';
-import { Pup, drawDog, staticPose, basePose } from './dog.js';
+import { Pup, drawDog, drawButterfly, staticPose, basePose } from './dog.js';
 import { dogById } from '../data/dogs.js';
 
 const DPR = () => Math.min(window.devicePixelRatio || 1, 2);
@@ -157,7 +157,7 @@ export class Scene {
     this.canvas.width = Math.round(W * d);
     this.canvas.height = Math.round(H * d);
     this.G = geo(W, H, this.world.theme);
-    this.S = clamp((Math.min(W, H * 0.9) * 0.18) / 56, 0.75, 1.7);
+    this.S = clamp((Math.min(W, H * 0.9) * 0.2) / 56, 0.8, 1.85);
     this.clouds = [0, 1, 2].map((i) => ({
       img: cloudSprite(W * 0.55, H * 0.13, 'cloud' + i),
       w: W * 0.55,
@@ -414,6 +414,12 @@ export class Scene {
         for (let i = 0; i < n; i++) this.fx.push({ type: 'drop', x: d.p.x + (r() - 0.5) * 30 * S, y: d.p.y - 2 - r() * (ev.few ? 20 : 3) * S, vx: (r() - 0.5) * 60, vy: -40 - r() * 50, g: 260, t: 0, max: 0.6, s: 1 + r() * 1.2 });
         break;
       }
+      case 'dirt': {
+        const snow = this.world.season === 'winter';
+        const x = d.p.x + d.p.dir * 14 * S;
+        this.fx.push({ type: 'dirt', x, y: d.p.y - 1, vx: -d.p.dir * (30 + r() * 55), vy: -45 - r() * 45, g: 280, t: 0, max: 0.7, s: (0.9 + r() * 1.1) * S, col: snow ? '#f3f6f8' : ['#8a6a48', '#a5835a', '#6f5a3e'][Math.floor(r() * 3)] });
+        break;
+      }
       case 'leafpuff':
         this.fx.push({ type: 'leaf', x: d.p.x + (r() - 0.5) * 30 * S, y: d.p.y - 4, vx: (r() - 0.5) * 50, vy: -50 - r() * 30, g: 120, t: 0, max: 0.9, s: 2.5 + r(), rot: r() * TAU, col: ['#d9944c', '#c9703f', '#e2b24f'][Math.floor(r() * 3)] });
         break;
@@ -452,7 +458,15 @@ export class Scene {
     ctx.drawImage(this.landCv, 0, 0, W, H);
     this.weather.drawOver(ctx, env);
     this.drawGround(ctx, env);
-    if (this.dog) drawDog(ctx, this.dog.L, this.dog.J, this.dog.p, this.S);
+    if (this.dog) {
+      drawDog(ctx, this.dog.L, this.dog.J, this.dog.p, this.S);
+      if (this.dog.bf) drawButterfly(ctx, this.dog.bf);
+      if (this.dog.bfAway) {
+        ctx.globalAlpha = clamp(1.5 - this.dog.bfAway.t * 0.5);
+        drawButterfly(ctx, this.dog.bfAway);
+        ctx.globalAlpha = 1;
+      }
+    }
     this.drawFx(ctx);
     this.drawTufts(ctx, env);
     this.weather.drawFront(ctx, env);
@@ -572,6 +586,14 @@ export class Scene {
           ctx.beginPath();
           ctx.arc(f.x, f.y, f.s, 0, TAU);
           ctx.fill();
+          break;
+        case 'dirt':
+          ctx.globalAlpha = a;
+          ctx.fillStyle = f.col;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.s, 0, TAU);
+          ctx.fill();
+          ctx.globalAlpha = 1;
           break;
         case 'leaf':
           this.weather.leafShape(ctx, f.x, f.y, f.s, f.rot + f.t * 6, f.col, a);
