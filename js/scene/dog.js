@@ -38,22 +38,27 @@ export function staticPose(act, x, y, dir = 1) {
     case 'hop': case 'spin': Object.assign(p, { jump: 8, eye: 'open', mouth: 0.5, tail: 0.5, legAmp: 0.3, legPhase: 1, earFlap: 0.35 }); break;
     case 'zoom': Object.assign(p, { eye: 'open', mouth: 0.6, legAmp: 0.75, legPhase: 1.2, bob: 1.5, earFlap: 0.3 }); break;
     case 'splash': Object.assign(p, { jump: 3, eye: 'open', mouth: 0.4, tail: 0.5, headUp: -0.15, earFlap: 0.2 }); break;
-    case 'bask': Object.assign(p, { lie: 1, chin: 0.35, eye: 'soft', tail: 0.1 }); break;
+    case 'bask': Object.assign(p, { lie: 1, chin: 0.35, tail: 0.1 }); break;
     case 'gaze': Object.assign(p, { sit: 1, headUp: -0.42, perk: 1 }); break;
     case 'catch': Object.assign(p, { jump: 10, headUp: -0.5, mouth: 0.8, earFlap: 0.4 }); break;
-    case 'roll': Object.assign(p, { lie: 1, eye: 'soft', rot: -0.5, mouth: 0.35 }); break;
+    case 'roll': Object.assign(p, { lie: 1, rot: -0.5, mouth: 0.35 }); break;
     case 'sniff': Object.assign(p, { headUp: 0.4, legAmp: 0.25, legPhase: 0.6 }); break;
     case 'tilt': Object.assign(p, { sit: 0.9, headTilt: 0.26, perk: 1, turn: 0.8 }); break;
-    case 'sit': Object.assign(p, { sit: 1, eye: 'soft', turn: 0.7 }); break;
+    case 'sit': Object.assign(p, { sit: 1, turn: 0.7 }); break;
     case 'sleep': case 'rest': Object.assign(p, { lie: 1, chin: 1, eye: 'closed', tail: 0.05 }); break;
-    case 'shake': Object.assign(p, { eye: 'closed', rot: 0.08, earFlap: 0.5 }); break;
-    case 'stretch': Object.assign(p, { bow: 1, eye: 'soft', tail: 0.6 }); break;
+    case 'shake': Object.assign(p, { rot: 0.08, earFlap: 0.5 }); break;
+    case 'stretch': Object.assign(p, { bow: 1, tail: 0.6 }); break;
     case 'stand': default: break;
   }
   return p;
 }
 
 export class Pup {
+  /** 가려는 쪽으로 얼마나 돌아섰는지 (0: 아직 반대쪽, 1: 다 돌아섬). 덜 돌았으면 덜 나아간다. */
+  fwd() {
+    return clamp(this.p.face * this.p.dir * 1.25 - 0.1);
+  }
+
   constructor(def) {
     this.def = def;
     this.L = def.look;
@@ -234,7 +239,7 @@ export class Pup {
     const o = {
       lie: 0, sit: 0, bow: 0, chin: 0, yawn: 0, scratch: 0, dig: 0, perk: 0,
       headUp: 0, headTilt: 0, mouth: 0, eye: 'open', jump: 0, rot: 0, bob: 0,
-      legAmp: 0, tailSpeed: 3, tailAmp: 0.22, tailUp: 0, earFlap: 0, turn: 0,
+      legAmp: 0, tailSpeed: 3, tailAmp: 0.22, tailUp: 0, earFlap: 0, turn: 0, yaw: null,
     };
     const u = this.u;
     const ad = this.ad;
@@ -257,7 +262,8 @@ export class Pup {
           else this.set('idle', 1 + Math.random() * 3);
         } else {
           p.dir = Math.sign(dx);
-          p.x += p.dir * Math.min(Math.abs(dx), this.sp * dt);
+          // 아직 돌아서는 중이면 제자리에서 발만 옮기며 몸을 돌린다
+          p.x += p.dir * Math.min(Math.abs(dx), this.sp * dt * this.fwd());
           const k = clamp(this.sp / Math.max(1, target * near));
           p.legPhase += dt * (this.fast ? 17 : 9.5) * Math.max(0.8, this.def.speed) * (0.35 + 0.65 * k);
           o.legAmp = (this.fast ? 0.72 : 0.5) * Math.min(1, 0.35 + k);
@@ -292,7 +298,7 @@ export class Pup {
         // 몇 걸음 가다 멈춰서 킁킁, 다시 몇 걸음
         const cyc = u % 2.2;
         if (cyc < 1.1) {
-          p.x = clamp(p.x + p.dir * 9 * S * dt, minX, maxX);
+          p.x = clamp(p.x + p.dir * 9 * S * dt * this.fwd(), minX, maxX);
           p.legPhase += dt * 6;
           o.legAmp = 0.28;
           o.headUp = 0.34;
@@ -395,11 +401,12 @@ export class Pup {
           p.legPhase += dt * 10;
           o.legAmp = 0.4;
           o.headUp = 0.25;
-          p.x = clamp(p.x + p.dir * 9 * S * dt, minX, maxX);
-          if (u > 0.55 * ((ad.turns || 0) + 1)) {
-            ad.turns = (ad.turns || 0) + 1;
-            p.dir *= -1;
-          }
+          if (ad.a0 == null) ad.a0 = ad.ang = p.face < 0 ? Math.PI : 0;
+          ad.ang += dt * 5;
+          ad.turns = Math.floor((ad.ang - ad.a0) / Math.PI);
+          o.yaw = ad.turns < 2 ? Math.cos(ad.ang) : (ad.a0 ? -1 : 1);
+          p.dir = o.yaw >= 0 ? 1 : -1;
+          p.x = clamp(p.x + Math.cos(ad.ang) * 9 * S * dt, minX, maxX);
         } else {
           o.lie = 1;
           if (ad.nap) {
@@ -495,7 +502,7 @@ export class Pup {
         const dx = this.restX - p.x;
         if (Math.abs(dx) > 2) {
           p.dir = Math.sign(dx);
-          p.x += Math.sign(dx) * Math.min(Math.abs(dx), 40 * S * dt);
+          p.x += Math.sign(dx) * Math.min(Math.abs(dx), 40 * S * dt * this.fwd());
           p.legPhase += dt * 11;
           o.legAmp = 0.5;
           o.bob = Math.abs(Math.sin(p.legPhase));
@@ -514,7 +521,7 @@ export class Pup {
         if (this.step === 0) {
           if (Math.abs(dx) > 2) {
             p.dir = Math.sign(dx);
-            p.x += Math.sign(dx) * Math.min(Math.abs(dx), 34 * S * dt);
+            p.x += Math.sign(dx) * Math.min(Math.abs(dx), 34 * S * dt * this.fwd());
             p.legPhase += dt * 11;
             o.legAmp = 0.55;
             o.bob = Math.abs(Math.sin(p.legPhase));
@@ -538,7 +545,7 @@ export class Pup {
       }
       case 'leave': {
         p.dir = 1;
-        p.x += 26 * S * dt;
+        p.x += 26 * S * dt * this.fwd();
         p.legPhase += dt * 9;
         o.legAmp = 0.5;
         o.bob = Math.abs(Math.sin(p.legPhase));
@@ -566,7 +573,7 @@ export class Pup {
       this.blinkT = 2.5 + Math.random() * 4;
     }
     this.blinkLeft -= dt;
-    p.blink = this.blinkLeft > 0 && o.eye === 'open';
+    p.blink = this.blinkLeft > 0 && o.eye !== 'closed';
 
     p.lie = approach(p.lie, o.lie, 5, dt);
     p.sit = approach(p.sit, o.sit, 6, dt);
@@ -583,7 +590,13 @@ export class Pup {
     p.legAmp = approach(p.legAmp, o.legAmp, 10, dt);
     p.turn = approach(p.turn, o.turn, 4, dt);
     p.t += dt;
-    p.eye = o.eye;
+    // 표정은 짓지 않는다: 눈은 늘 같은 점, 정말 잠들었을 때만 감는다
+    const asleep =
+      this.state === 'sleep' ||
+      (this.state === 'loaf' && this.ad.nap) ||
+      (this.state === 'react' && this.act === 'sleep') ||
+      (this.state === 'rest' && p.lie > 0.5);
+    p.eye = asleep && o.eye === 'closed' ? 'closed' : 'open';
     p.jump = o.jump;
     p.bob = approach(p.bob, o.bob, 22, dt);
     p.rot = o.rot;
@@ -618,8 +631,9 @@ export class Pup {
     this.sq += this.sqV * sdt;
     p.sq = clamp(this.sq, -0.22, 0.18);
 
-    // 돌아서기
-    p.face += clamp(p.dir - p.face, -dt * 8, dt * 8);
+    // 돌아서기: 천천히 몸을 돌린다 (그리기에서 정면을 지나 반대쪽으로)
+    if (o.yaw != null) p.face = o.yaw;
+    else p.face += clamp(p.dir - p.face, -dt * 3.2, dt * 3.2);
 
     // 날아가는 나비
     if (this.bfAway) {
@@ -685,7 +699,7 @@ export class Pup {
     } else if (u < 6.8) {
       if (Math.abs(dx) > 10 * S) {
         p.dir = Math.sign(dx);
-        p.x = clamp(p.x + p.dir * Math.min(Math.abs(dx), 46 * S * dt), minX, maxX);
+        p.x = clamp(p.x + p.dir * Math.min(Math.abs(dx), 46 * S * dt * this.fwd()), minX, maxX);
         p.legPhase += dt * 15;
         o.legAmp = 0.6;
         o.bob = Math.abs(Math.sin(p.legPhase)) * 1.6;
@@ -727,14 +741,14 @@ export class Pup {
           ad.flip = Math.floor(u / 1.7);
           p.dir *= -1;
         }
-        p.x = clamp(p.x + p.dir * 10 * S * dt, minX, maxX);
+        p.x = clamp(p.x + p.dir * 10 * S * dt * this.fwd(), minX, maxX);
         break;
       case 'zoom': {
         if (ad.tx == null) ad.tx = p.dir > 0 ? maxX : minX;
         const dx = ad.tx - p.x;
         if (Math.abs(dx) < 4) ad.tx = ad.tx > env.W / 2 ? minX : maxX;
         p.dir = Math.sign(dx) || p.dir;
-        p.x += p.dir * Math.min(Math.abs(dx), 95 * S * dt * (0.8 + lv * 0.15));
+        p.x += p.dir * Math.min(Math.abs(dx), 95 * S * dt * (0.8 + lv * 0.15) * this.fwd());
         p.legPhase += dt * 20;
         o.legAmp = 0.8;
         o.bob = Math.abs(Math.sin(p.legPhase)) * 2.2;
@@ -796,7 +810,7 @@ export class Pup {
           o.rot = -(((u - 0.5) / 1.2) * TAU);
           o.eye = 'soft';
           o.mouth = 0.35;
-          p.x = clamp(p.x + p.dir * 16 * S * dt, minX, maxX);
+          p.x = clamp(p.x + p.dir * 16 * S * dt * this.fwd(), minX, maxX);
           if (Math.random() < dt * 6) this.emit('leafpuff');
         } else {
           o.eye = 'soft';
@@ -806,7 +820,7 @@ export class Pup {
         break;
       case 'sniff':
         o.headUp = 0.4 + Math.sin(u * 22) * 0.025;
-        p.x = clamp(p.x + p.dir * 7 * S * dt, minX, maxX);
+        p.x = clamp(p.x + p.dir * 7 * S * dt * this.fwd(), minX, maxX);
         p.legPhase += dt * 5;
         o.legAmp = 0.25;
         o.tailAmp = 0.35;
@@ -823,14 +837,20 @@ export class Pup {
         o.headTilt = Math.floor(u / 0.9) % 2 ? 0.28 : -0.22;
         o.tailAmp = 0.2;
         break;
-      case 'spin':
-        p.dir = Math.floor(u / 0.26) % 2 ? 1 : -1;
-        o.jump = Math.abs(Math.sin(u * 12)) * 2.5;
+      case 'spin': {
+        // 제자리에서 몸을 빙그르 돌린다 (옆 → 정면 → 반대 옆 → 뒤)
+        ad.ang = (ad.ang ?? (p.face < 0 ? Math.PI : 0)) + dt * 6.5;
+        o.yaw = Math.cos(ad.ang);
+        p.dir = o.yaw >= 0 ? 1 : -1;
+        o.jump = Math.abs(Math.sin(u * 6.5)) * 2.5;
+        p.legPhase += dt * 12;
+        o.legAmp = 0.3;
         o.eye = 'open';
         o.mouth = 0.4;
         o.tailAmp = 0.6;
         o.tailSpeed = 20;
         break;
+      }
       case 'sit':
         o.sit = 1;
         o.eye = u % 3 < 2 ? 'open' : 'soft';

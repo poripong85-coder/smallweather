@@ -150,17 +150,20 @@ function fringe(c, x, y, rx, ry, rot, col, sh, J, j0, len, dens, lw, flow) {
     nl = Math.hypot(tx, ty) || 1;
     tx /= nl;
     ty /= nl;
-    const l = len * (0.35 + k2 * 0.7);
+    const l = len * (0.3 + k2 * 0.6);
     const P = dy0 > 0.3 ? low : rest;
     P.moveTo(X - tx * l * 0.5, Y - ty * l * 0.5);
     P.quadraticCurveTo(X - ty * l * 0.2, Y + tx * l * 0.2, X + tx * l * 0.6, Y + ty * l * 0.6);
   }
   c.lineCap = 'round';
   c.lineWidth = lw;
+  c.globalAlpha = 0.55;
   c.strokeStyle = sh;
   c.stroke(low);
+  c.globalAlpha = 0.9;
   c.strokeStyle = col;
   c.stroke(rest);
+  c.globalAlpha = 1;
 }
 
 /** 크레용으로 덧칠한 짧은 결 (아래는 그늘색, 위는 밝은색) */
@@ -200,6 +203,16 @@ function part(c, x, y, rx, ry, rot, col, sh, J, j0, o = {}) {
   if (rx < 0.2 || ry < 0.2) return;
   const lit = o.lit || tint(col, '#ffffff', 0.32);
   const R = Math.max(rx, ry);
+  const fl = o.fl ?? 1.5;
+  if (fl > 0) {
+    // 물감이 살짝 번진 듯한 부드러운 가장자리
+    c.globalAlpha = 0.35;
+    c.fillStyle = col;
+    c.beginPath();
+    wobPath(c, x, y, rx + fl * 0.45, ry + fl * 0.45, rot, J, j0 + 3, 0.05);
+    c.fill();
+    c.globalAlpha = 1;
+  }
   const g = c.createRadialGradient(x - rx * 0.28, y - ry * 0.42, R * 0.05, x, y + ry * 0.12, R * 1.18);
   g.addColorStop(0, lit);
   g.addColorStop(0.5, col);
@@ -208,8 +221,7 @@ function part(c, x, y, rx, ry, rot, col, sh, J, j0, o = {}) {
   c.beginPath();
   wobPath(c, x, y, rx, ry, rot, J, j0, o.wob ?? 0.045);
   c.fill();
-  const fl = o.fl ?? 1.5;
-  if (fl > 0) fringe(c, x, y, rx, ry, rot, col, o.fsh || sh, J, j0, fl, o.fd ?? 1, o.lw ?? 0.5, o.flow ?? 1);
+  if (fl > 0) fringe(c, x, y, rx, ry, rot, col, o.fsh || sh, J, j0, fl, o.fd ?? 1, o.lw ?? 0.45, o.flow ?? 1);
   if (o.tex) strokes(c, x, y, rx, ry, rot, sh, lit, J, j0, o.tex);
 }
 
@@ -236,30 +248,24 @@ function limb(c, x, y, len, ang, w, col, sh, J, j0, o = {}) {
   part(c, fx, fy, w * (o.footW ?? 0.6), w * 0.36, ang * 0.3, o.footCol || col, sh, J, j0 + 9, { fl: 0.8, fd: 0.7, lw: 0.55, wob: 0.03 });
 }
 
-/** 아주 작은 까만 점 눈: 또렷한 눈, 반쯤 감은 편안한 눈, 감은 눈 */
-function eye(c, x, y, r, state, sx) {
-  if (state === 'open') {
+/** 아주 작은 까만 점 눈. 표정은 짓지 않는다: 늘 같은 눈, 잠잘 때만 감는다 */
+function eye(c, x, y, r, closed, sx) {
+  if (!closed) {
     c.fillStyle = EYE;
     c.beginPath();
     c.ellipse(x, y, r * sx, r * 1.08, 0, 0, TAU);
     c.fill();
-    c.fillStyle = 'rgba(255,255,255,0.88)';
+    c.fillStyle = 'rgba(255,255,255,0.9)';
     c.beginPath();
-    c.arc(x + r * 0.32 * sx, y - r * 0.4, r * 0.3, 0, TAU);
-    c.fill();
-  } else if (state === 'soft') {
-    c.fillStyle = EYE;
-    c.beginPath();
-    c.ellipse(x, y + r * 0.12, r * sx * 1.05, r * 0.72, 0, 0, Math.PI);
-    c.closePath();
+    c.arc(x + r * 0.3 * sx, y - r * 0.38, r * 0.32, 0, TAU);
     c.fill();
   } else {
     c.strokeStyle = EYE;
-    c.lineWidth = r * 0.6;
+    c.lineWidth = r * 0.55;
     c.lineCap = 'round';
     c.beginPath();
-    c.moveTo(x - r * 1.15 * sx, y);
-    c.quadraticCurveTo(x, y + r * 0.7, x + r * 1.15 * sx, y);
+    c.moveTo(x - r * 1.05 * sx, y + r * 0.1);
+    c.quadraticCurveTo(x, y + r * 0.55, x + r * 1.05 * sx, y + r * 0.1);
     c.stroke();
   }
 }
@@ -321,14 +327,15 @@ function gaitOf(kind, p) {
 
 function drawQuad(c, L, sp, p, J, G) {
   const B = sp.body;
+  const yk = G.yaw; // 1 옆모습, 0 우리를 마주 봄 (돌아서는 중)
   const lie = clamp(p.lie);
   const sit = clamp(p.sit) * (1 - lie);
   const bow = clamp(p.bow || 0) * (1 - lie) * (1 - sit);
   const br = p.breath || 0;
   const col = L.body;
   const sh = L.shade;
-  const fcol = tint(col, sh, 0.55);
-  const fsh = tint(sh, '#241f1c', 0.14);
+  const fcol = tint(col, sh, 0.5 * yk);
+  const fsh = tint(sh, '#241f1c', 0.14 * yk);
   const hop = sp.gait === 'hop' || sp.gait === 'bound';
   const haunch = B.hind === 'haunch';
 
@@ -337,118 +344,129 @@ function drawQuad(c, L, sp, p, J, G) {
   const cy = cyS + (cyL - cyS) * lie - bow * 1.3;
   const cx = B.cx;
   const A = -B.sitA * sit + 0.3 * bow + (G.pitch || 0) + (B.tilt || 0) * (1 - sit) * (1 - lie);
+  const Ad = A * (0.3 + 0.7 * yk);
   const pvx = cx - B.rx * 0.6;
   const pvy = cy + B.ry * 0.62;
   const cA = Math.cos(A);
   const sA = Math.sin(A);
   const R = (x, y) => [pvx + (x - pvx) * cA - (y - pvy) * sA, pvy + (x - pvx) * sA + (y - pvy) * cA];
+  // 돌아설 때: 모양은 그대로 두고 앞뒤 거리만 줄인다 (종이처럼 납작해지지 않게)
+  const Q = (x) => cx + (x - cx) * yk;
+  const W = B.legW;
+  const lat = (1 - yk) * W * 0.62; // 마주 보면 왼발과 오른발이 벌어져 보인다
 
   const amp = p.legAmp;
   const ph = p.legPhase;
-  const sw = (o) => Math.sin(ph + o) * amp;
+  const sw = (o) => Math.sin(ph + o) * amp * yk;
   const lift = (o) => (hop ? 0 : Math.max(0, Math.cos(ph + o)) * amp * 2.4);
   const hk = hop ? G.k * Math.min(1, amp * 2) : 0; // + 공중, - 웅크림
   const legTop = cy + B.ry * 0.3;
   const hipX = cx - B.rx * 0.5;
   const shX = cx + B.rx * 0.5;
   const backLen = Math.max(0, -legTop) * (1 - sit * 0.85);
-  const reach = -bow * 1.05;
+  const reach = -bow * 1.05 * yk;
   const dig = clamp(p.dig || 0);
-  const digA = (o) => (dig ? (Math.sin(p.digPh + o) * 0.85 - 0.45) * dig : 0);
+  const digA = (o) => (dig ? (Math.sin(p.digPh + o) * 0.85 - 0.45) * dig * yk : 0);
   const frontLen = (fy, a) => Math.min(B.leg * 2.8 + 4, Math.max(0, -fy) / Math.max(0.45, Math.cos(a)));
   const showLegs = lie < 0.85;
   const scratch = clamp(p.scratch || 0) * sit;
-  const W = B.legW;
-  const hindA = (o) => (hop ? Math.max(0, hk) * 1.1 + Math.min(0, hk) * 0.15 : sw(o));
-  const foreA = (o) => (hop ? -Math.max(0, hk) * 0.75 : sw(o));
+  const hindA = (o) => (hop ? (Math.max(0, hk) * 1.1 + Math.min(0, hk) * 0.15) * yk : sw(o));
+  const foreA = (o) => (hop ? -Math.max(0, hk) * 0.75 * yk : sw(o));
   const chestPaws = B.paws === 'chest' && sit > 0.5;
+  const hindBehind = yk < 0.45;
+  const hk0 = Math.max(0, hk) * yk;
+
+  const nearHind = () => {
+    if (haunch) part(c, Q(hipX + 4 - hk0 * 3.4) - lat, -1.8, B.foot * (0.55 + 0.45 * yk), 2.1, hk0 * 0.8, col, sh, J, 220, { fl: 0.8 });
+    else if (scratch < 0.3) limb(c, Q(hipX - 1) - lat, legTop + 0.5, backLen - lift(0), hindA(0), W, col, sh, J, 220);
+  };
 
   // 먼 쪽 다리
   if (showLegs) {
-    if (haunch) {
-      part(c, hipX + 3.4 - Math.max(0, hk) * 3, -1.7, B.foot * 0.92, 1.9, Math.max(0, hk) * 0.7, fcol, fsh, J, 200, { fl: 0.8, lw: 0.55 });
-    } else {
-      limb(c, hipX + 1.5, legTop, backLen - lift(Math.PI), hindA(Math.PI), W, fcol, fsh, J, 200);
-    }
+    if (haunch) part(c, Q(hipX + 3.4 - hk0 * 3) + lat, -1.7, B.foot * (0.5 + 0.42 * yk), 1.9, hk0 * 0.7, fcol, fsh, J, 200, { fl: 0.7 });
+    else limb(c, Q(hipX + 1.5) + lat, legTop, backLen - lift(Math.PI), hindA(Math.PI), W, fcol, fsh, J, 200);
+    if (hindBehind) nearHind();
     if (!chestPaws) {
       const [fx, fy] = R(shX - 1.2, legTop);
       const a = foreA(0) + reach + digA(Math.PI);
-      limb(c, fx, fy, frontLen(fy, a) - lift(0) * (1 - dig), a, W * (B.foreW ?? 1), fcol, fsh, J, 210);
+      limb(c, Q(fx) + lat, fy, frontLen(fy, a) - lift(0) * (1 - dig), a, W * (B.foreW ?? 1), fcol, fsh, J, 210);
     }
   } else {
-    part(c, cx + B.rx + 1.6, -2.4, W * 0.62, W * 0.36, 0, fcol, fsh, J, 212, { fl: 0.8, lw: 0.55 });
+    part(c, Q(cx + B.rx + 1.6) + lat, -2.4, W * 0.62, W * 0.36, 0, fcol, fsh, J, 212, { fl: 0.7 });
   }
 
   // 꼬리 (몸 뒤)
   const tb = R(cx - B.rx * 0.88, cy - B.ry * 0.2);
-  if (sp.tail && !sp.tailFront) sp.tail(c, L, p, tb[0], tb[1], A, J, { lie, sit, hk });
+  const ts = { lie, sit, hk, yk };
+  if (sp.tail) sp.tail(c, L, p, Q(tb[0]), tb[1], A * yk, J, ts);
+
+  // 앉았을 때 먼 쪽 허벅지
+  if (sit > 0.25 && !haunch && yk < 0.8) part(c, Q(hipX + 1) + lat * 1.2, -B.ry * 0.62, B.ry * 0.62 * sit, B.ry * 0.58 * sit, 0, fcol, fsh, J, 82, { fl: 1 });
 
   // 몸통
   const [bx, by] = R(cx, cy);
-  part(c, bx, by, B.rx * (1 + lie * 0.08), (B.ry + br * 0.3) * (1 - lie * 0.08), A, col, sh, J, 0, { fl: B.fl ?? 1.8, tex: 9 });
+  const brx = (B.ry * 1.05 + (B.rx - B.ry * 1.05) * yk) * (1 + lie * 0.08);
+  const bry = (B.ry + br * 0.3) * (1 - lie * 0.08);
+  part(c, Q(bx), by, brx, bry, Ad, col, sh, J, 0, { fl: B.fl ?? 1.4, tex: 6 });
   if (L.patch) {
     const [px, py] = R(cx - B.rx * 0.25, cy - B.ry * 0.45);
-    part(c, px, py, B.rx * 0.42, B.ry * 0.42, A - 0.1, L.patch, tint(L.patch, sh, 0.5), J, 60, { fl: 1.1, lw: 0.6 });
+    part(c, Q(px), py, B.rx * 0.42 * (0.6 + 0.4 * yk), B.ry * 0.42, Ad - 0.1 * yk, L.patch, tint(L.patch, sh, 0.5), J, 60, { fl: 0.9 });
   }
   if (L.belly) {
     c.save();
     c.beginPath();
-    wobPath(c, bx, by, B.rx, B.ry, A, J, 0, 0.045);
+    wobPath(c, Q(bx), by, brx, bry, Ad, J, 0, 0.045);
     c.clip();
     const [ux, uy] = R(cx + B.rx * 0.35, cy + B.ry * 0.5);
-    flat(c, ux, uy, B.rx * 0.55, B.ry * 0.55, A, L.belly, J, 70, 0);
+    flat(c, Q(ux), uy, B.rx * 0.55 * (0.7 + 0.3 * yk), B.ry * 0.55, Ad, L.belly, J, 70, 0);
     c.restore();
   }
   if (haunch) {
     const [tx, ty] = R(hipX - 0.8, cy + B.ry * 0.12);
-    part(c, tx, ty, B.ry * 0.66, B.ry * 0.74, A, col, sh, J, 80, { fl: 1.4, tex: 4 });
+    part(c, Q(tx) - lat * 0.6, ty, B.ry * 0.66, B.ry * 0.74, Ad, col, sh, J, 80, { fl: 1.1, tex: 3 });
   }
-  if (sp.tail && sp.tailFront) sp.tail(c, L, p, tb[0], tb[1], A, J, { lie, sit, hk });
 
   // 앉았을 때 허벅지와 뒷발
   if (sit > 0.25 && !haunch) {
-    part(c, hipX + 1, -B.ry * 0.62, B.ry * 0.66 * sit, B.ry * 0.6 * sit, 0, col, sh, J, 84, { fl: 1.3, tex: 3 });
-    if (scratch < 0.3 && sit > 0.6) part(c, hipX + B.rx * 0.42, -1.7, W * 0.6, W * 0.34, 0, col, sh, J, 86, { fl: 0.8, lw: 0.55 });
+    part(c, Q(hipX + 1) - lat * 1.2, -B.ry * 0.62, B.ry * 0.66 * sit, B.ry * 0.6 * sit, 0, col, sh, J, 84, { fl: 1.1, tex: 2 });
+    if (scratch < 0.3 && sit > 0.6) part(c, Q(hipX + B.rx * 0.42) - lat * 1.3, -1.7, W * 0.6, W * 0.34, 0, col, sh, J, 86, { fl: 0.7 });
   }
 
   // 가까운 쪽 다리
   if (showLegs) {
-    if (haunch) {
-      part(c, hipX + 4 - Math.max(0, hk) * 3.4, -1.8, B.foot, 2.1, Math.max(0, hk) * 0.8, col, sh, J, 220, { fl: 0.9, lw: 0.55 });
-    } else if (scratch < 0.3) {
-      limb(c, hipX - 1, legTop + 0.5, backLen - lift(0), hindA(0), W, col, sh, J, 220);
-    }
+    if (!hindBehind) nearHind();
     if (chestPaws) {
       // 앞발을 가슴께에 모으고 앉기
       const [qx, qy] = R(cx + B.rx * 0.82, cy - B.ry * 0.05);
-      part(c, qx, qy, W * 0.55, W * 0.62, 0.3, col, sh, J, 232, { fl: 0.8, lw: 0.55 });
-      part(c, qx + 1.4, qy + 1.2, W * 0.5, W * 0.55, 0.3, col, sh, J, 236, { fl: 0.8, lw: 0.55 });
+      part(c, Q(qx) - lat * 0.4, qy, W * 0.55, W * 0.62, 0.3 * yk, col, sh, J, 232, { fl: 0.7 });
+      part(c, Q(qx) + 1.4 * yk + lat * 0.4, qy + 1.2, W * 0.5, W * 0.55, 0.3 * yk, col, sh, J, 236, { fl: 0.7 });
     } else {
       const [fx, fy] = R(shX + 1, legTop + 0.5);
       const a = foreA(Math.PI) + reach + digA(0);
-      limb(c, fx, fy, frontLen(fy, a) - lift(Math.PI) * (1 - dig), a, W * (B.foreW ?? 1), col, sh, J, 230);
+      limb(c, Q(fx) - lat, fy, frontLen(fy, a) - lift(Math.PI) * (1 - dig), a, W * (B.foreW ?? 1), col, sh, J, 230);
     }
   } else {
     // 엎드리면 앞발은 앞으로, 뒷발은 옆구리에
-    part(c, cx + B.rx + 3.4, -2.1, W * 0.66, W * 0.38, 0, col, sh, J, 240, { fl: 0.8, lw: 0.55 });
-    part(c, hipX - 2, -2, W * (haunch ? 0.9 : 0.62), W * 0.36, 0, col, sh, J, 244, { fl: 0.8, lw: 0.55 });
+    part(c, Q(cx + B.rx + 3.4) - lat, -2.1, W * 0.66, W * 0.38, 0, col, sh, J, 240, { fl: 0.7 });
+    part(c, Q(hipX - 2) - lat * 1.4, -2, W * (haunch ? 0.9 : 0.62), W * 0.36, 0, col, sh, J, 244, { fl: 0.7 });
   }
 
   // 뒷발로 귀 뒤 긁기
   if (scratch > 0.3) {
-    limb(c, hipX + 3, cy + 1, (B.leg + 7) * scratch, -2.35 + Math.sin(p.scrPh) * 0.2, W * 0.9, col, sh, J, 250);
+    limb(c, Q(hipX + 3) - lat, cy + 1, (B.leg + 7) * scratch, (-2.35 + Math.sin(p.scrPh) * 0.2) * (0.6 + 0.4 * yk), W * 0.9, col, sh, J, 250);
   }
 
   // 머리 (목을 축으로). 잠들면 턱을 앞발 위에 괸다
   const H = sp.head;
   const [nx, ny] = R(cx + B.rx * 0.6, cy - B.ry * 0.45);
   const chin = clamp(p.chin || 0) * lie;
+  const nod = (p.headUp || 0) + lie * 0.05 - bow * 0.28 + chin * 0.08 + (hop ? -G.pitch * 0.5 : 0);
   c.save();
-  c.translate(nx + chin * 3, ny + chin * H.drop + br * 0.3);
-  c.rotate((p.headUp || 0) + lie * 0.05 - bow * 0.28 + chin * 0.08 + (hop ? -G.pitch * 0.5 : 0));
-  c.translate(H.x, H.y);
+  c.translate(Q(nx) + chin * 3 * yk, ny + chin * H.drop + br * 0.3 + nod * 5 * (1 - yk));
+  c.rotate(nod * (0.25 + 0.75 * yk));
+  c.translate(H.x * yk, H.y);
   c.rotate(p.headTilt || 0);
-  drawHead(c, L, sp, p, J);
+  drawHead(c, L, sp, p, J, Math.max(clamp(p.turn || 0), 1 - yk));
   c.restore();
 }
 
@@ -456,37 +474,37 @@ function drawQuad(c, L, sp, p, J, G) {
 /*  얼굴                                                        */
 /* ------------------------------------------------------------ */
 
-function frame(sp, p) {
+const TH = 0.36; // 얼굴을 우리 쪽으로 돌린 정도 (0이면 정면)
+function frame(sp, turn) {
   const H = sp.head;
   const r = H.r;
-  const turn = clamp(p.turn || 0);
-  const th = 0.46 * (1 - turn);
+  const th = TH * (1 - clamp(turn));
   return {
     r,
     th,
-    turn,
+    side: th / TH, // 1: 3/4 얼굴, 0: 정면 (좌우가 똑같아진다)
     X: (lon, rad = 1) => r * rad * Math.sin(lon + th),
-    SX: (lon) => Math.max(0.62, Math.cos(lon + th)),
+    SX: (lon) => Math.max(0.7, Math.cos(lon + th)),
   };
 }
 
-function drawHead(c, L, sp, p, J) {
+function drawHead(c, L, sp, p, J, turn) {
   const H = sp.head;
-  const F = frame(sp, p);
+  const F = frame(sp, turn);
   const r = F.r;
   const col = L.head || L.body;
   const sh = L.shade;
   // 몸에 지는 턱 밑 그늘
-  c.fillStyle = alpha(sh, 0.5);
+  c.fillStyle = alpha(sh, 0.45);
   c.beginPath();
-  c.ellipse(-r * 0.15, r * 0.62, r * 0.8, r * 0.42, 0, 0, TAU);
+  c.ellipse(-r * 0.15 * F.side, r * 0.62, r * 0.78, r * 0.4, 0, 0, TAU);
   c.fill();
   sp.ears(c, L, p, F, J, 'back');
-  part(c, 0, 0, r * H.rx, r * H.ry, 0, col, sh, J, 110, { fl: H.fl ?? 1.5, tex: 6, fd: 1.1 });
+  part(c, 0, 0, r * H.rx, r * H.ry, 0, col, sh, J, 110, { fl: H.fl ?? 1.2, fd: 1.1 });
   sp.face(c, L, p, F, J);
   sp.ears(c, L, p, F, J, 'front');
-  // 눈
-  const st = p.blink ? 'closed' : p.eye;
+  // 눈: 늘 같은 작은 점. 잠잘 때와 깜빡일 때만 감는다
+  const closed = p.blink || p.eye === 'closed';
   const ey = H.eyeY * r;
   if (L.eyeRing) {
     c.fillStyle = L.eyeRing;
@@ -496,27 +514,9 @@ function drawHead(c, L, sp, p, J) {
       c.fill();
     }
   }
-  eye(c, F.X(-H.eyeLon), ey, H.eyeR, st, F.SX(-H.eyeLon));
-  eye(c, F.X(H.eyeLon), ey - 0.15, H.eyeR * 0.94, st, F.SX(H.eyeLon));
+  eye(c, F.X(-H.eyeLon), ey, H.eyeR, closed, F.SX(-H.eyeLon));
+  eye(c, F.X(H.eyeLon), ey - 0.15 * F.side, H.eyeR * (1 - 0.05 * F.side), closed, F.SX(H.eyeLon));
   sp.nose(c, L, p, F, J);
-}
-
-/** 벌린 입: 헐떡임(강아지·곰)과 하품. 다문 입은 그리지 않는다 */
-function openMouth(c, x, y, p, pant, w = 1) {
-  const m = (p.mouth || 0) * pant;
-  const yawn = p.yawn || 0;
-  const open = m + yawn;
-  if (open < 0.12) return;
-  const d = 1.2 * m + 3 * yawn;
-  c.fillStyle = '#5b3a37';
-  c.beginPath();
-  c.ellipse(x, y + d * 0.45, (1.4 + yawn * 0.9) * w, 0.5 + d * 0.55, 0, 0, TAU);
-  c.fill();
-  c.fillStyle = '#e8999a';
-  c.beginPath();
-  if (yawn > m) c.ellipse(x, y + d * 0.72, 1.1 * w, 0.5 + yawn * 0.35, 0, 0, TAU);
-  else c.ellipse(x + 0.2, y + d * 0.8 + 0.6 * m, 1.05 * w, 0.55 + 1.1 * m, 0.08, 0, TAU);
-  c.fill();
 }
 
 function whiskers(c, x, y, sx, col) {
@@ -541,31 +541,34 @@ function earPos(F, lon, h) {
   return [F.X(lon, 0.86), -F.r * h];
 }
 
-/** 축 늘어진 복슬 귀 (강아지) */
+/** 축 늘어진 복슬 귀 (강아지). 마주 보면 두 귀가 얼굴 양옆에 늘어진다 */
 function floppyEars(c, L, p, F, J, layer) {
   const ef = p.earFlap || 0;
   const perk = p.perk || 0;
   const r = F.r;
   const ear = L.ear || L.body;
   const sh = L.shade;
+  const farFront = F.side < 0.5;
+  const one = (lon, h, lean, colr, j, shadow) => {
+    const [x, y] = earPos(F, lon, h);
+    c.save();
+    c.translate(x, y);
+    c.rotate(lean);
+    if (shadow) {
+      c.fillStyle = alpha(sh, 0.45);
+      c.beginPath();
+      c.ellipse(0.9 * Math.sign(lean || 1), r * 0.46, r * 0.26, r * 0.48, 0, 0, TAU);
+      c.fill();
+    }
+    part(c, 0, r * 0.4, r * 0.25, r * 0.48, 0, colr, sh, J, j, { fl: 1.3 });
+    c.restore();
+  };
+  const far = () => one(1.22, 0.49, -0.24 - ef * 0.7 + perk * 0.15, tint(ear, sh, 0.4 * F.side), 100, farFront);
   if (layer === 'back') {
-    const [x, y] = earPos(F, 1.2, 0.5);
-    c.save();
-    c.translate(x, y);
-    c.rotate(-0.28 - ef * 0.6 + perk * 0.15);
-    part(c, 0, r * 0.38, r * 0.24, r * 0.46, 0, tint(ear, sh, 0.45), sh, J, 100, { fl: 1.6 });
-    c.restore();
+    if (!farFront) far();
   } else {
-    const [x, y] = earPos(F, -1.25, 0.48);
-    c.save();
-    c.translate(x, y);
-    c.rotate(0.2 + ef * 0.75 - perk * 0.15);
-    c.fillStyle = alpha(sh, 0.5);
-    c.beginPath();
-    c.ellipse(0.9, r * 0.46, r * 0.26, r * 0.48, 0, 0, TAU);
-    c.fill();
-    part(c, 0, r * 0.4, r * 0.25, r * 0.48, 0, ear, sh, J, 104, { fl: 1.8, tex: 3 });
-    c.restore();
+    if (farFront) far();
+    one(-1.22, 0.49, 0.24 + ef * 0.7 - perk * 0.15, ear, 104, true);
   }
 }
 
@@ -599,8 +602,9 @@ function pointEars(c, L, p, F, J, layer) {
     c.restore();
   };
   const back = (L.earCol2 || L.patch || L.body);
-  tri(1.0, 0.9, 0.32 - ef * 0.4 + perk * 0.06, tint(back, L.shade, 0.35), tint(L.inner, L.shade, 0.35), 100);
-  tri(-0.95, 1, -0.3 - ef * 0.4 - perk * 0.06, L.earCol || L.body, L.inner, 104);
+  const sd = F.side;
+  tri(0.98, 1 - 0.1 * sd, 0.31 + ef * 0.4 + perk * 0.06, tint(L.earCol || L.body, L.shade, 0.3 * sd), tint(L.inner, L.shade, 0.3 * sd), 100);
+  tri(-0.98, 1, -0.31 - ef * 0.4 - perk * 0.06, L.earCol || L.body, L.inner, 104);
 }
 
 /** 동그란 귀 (아기곰) */
@@ -609,13 +613,15 @@ function roundEars(c, L, p, F, J, layer) {
   const ef = p.earFlap || 0;
   const perk = p.perk || 0;
   const r = F.r;
-  for (const [lon, k, j] of [[1.0, 0.88, 100], [-0.95, 1, 104]]) {
+  const sd = F.side;
+  for (const [lon, j] of [[0.98, 100], [-0.98, 104]]) {
+    const far = lon > 0;
     const [x, y] = earPos(F, lon, 0.7 + perk * 0.04);
-    const er = r * 0.3 * k;
-    const ox = (lon > 0 ? 1 : -1) * ef * 1.2;
-    const colr = lon > 0 ? tint(L.body, L.shade, 0.4) : L.body;
-    part(c, x + ox, y - ef * 0.8, er, er * 0.95, 0, colr, L.shade, J, j, { fl: 1.2 });
-    flat(c, x + ox + (lon > 0 ? -0.3 : 0.4), y - ef * 0.8 + er * 0.12, er * 0.52, er * 0.5, 0, lon > 0 ? tint(L.inner, L.shade, 0.3) : L.inner, J, j + 2, 0.5);
+    const er = r * 0.3 * (far ? 1 - 0.12 * sd : 1);
+    const ox = (far ? 1 : -1) * ef * 1.2;
+    const colr = far ? tint(L.body, L.shade, 0.4 * sd) : L.body;
+    part(c, x + ox, y - ef * 0.8, er, er * 0.95, 0, colr, L.shade, J, j, { fl: 0.9 });
+    flat(c, x + ox + (far ? -0.3 : 0.3), y - ef * 0.8 + er * 0.12, er * 0.52, er * 0.5, 0, far ? tint(L.inner, L.shade, 0.3 * sd) : L.inner, J, j + 2, 0.4);
   }
 }
 
@@ -626,16 +632,21 @@ function longEars(c, L, p, F, J, layer) {
   const perk = p.perk || 0;
   const lie = clamp(p.lie);
   const r = F.r;
-  for (const [lon, k, base, j] of [[0.7, 0.92, 0.24, 100], [-0.55, 1, -0.08, 104]]) {
+  const sd = F.side;
+  for (const [far, j] of [[true, 100], [false, 104]]) {
+    const lon = far ? 0.62 : -0.62;
+    const k = far ? 1 - 0.08 * sd : 1;
     const [x, y] = earPos(F, lon, 0.62);
-    const len = r * 1.18 * k * (1 + perk * 0.05);
-    const ang = base - ef * 0.55 - perk * 0.1 + lie * (lon > 0 ? -1.15 : -1.25) * (1 - (p.perk || 0) * 0.5);
+    const len = r * 1.12 * k * (1 + perk * 0.05);
+    const base = (far ? 0.24 : -0.24) + 0.08 * sd;
+    const fold = lie * (far ? -1.15 : -1.25) * (1 - perk * 0.5) * (0.4 + 0.6 * sd);
+    const ang = base + (far ? 1 : -1) * ef * 0.5 * (1 - sd) - ef * 0.55 * sd - perk * 0.1 * sd + fold;
     c.save();
     c.translate(x, y);
     c.rotate(ang);
-    const colr = lon > 0 ? tint(L.body, L.shade, 0.35) : L.body;
-    part(c, 0, -len * 0.5, r * 0.26 * k, len * 0.56, 0, colr, L.shade, J, j, { fl: 0.9, lw: 0.6 });
-    flat(c, 0.2, -len * 0.5, r * 0.12 * k, len * 0.42, 0, lon > 0 ? tint(L.inner, L.shade, 0.3) : L.inner, J, j + 3, 0);
+    const colr = far ? tint(L.body, L.shade, 0.35 * sd) : L.body;
+    part(c, 0, -len * 0.5, r * 0.26 * k, len * 0.56, 0, colr, L.shade, J, j, { fl: 0.8 });
+    flat(c, 0, -len * 0.5, r * 0.12 * k, len * 0.42, 0, far ? tint(L.inner, L.shade, 0.3 * sd) : L.inner, J, j + 3, 0);
     c.restore();
   }
 }
@@ -646,13 +657,16 @@ function tuftEars(c, L, p, F, J, layer) {
   const ef = p.earFlap || 0;
   const perk = p.perk || 0;
   const r = F.r;
-  for (const [lon, k, j] of [[0.95, 0.88, 100], [-0.9, 1, 104]]) {
+  const sd = F.side;
+  for (const [lon, j] of [[0.95, 100], [-0.95, 104]]) {
+    const far = lon > 0;
+    const k = far ? 1 - 0.12 * sd : 1;
     const [x, y] = earPos(F, lon, 0.7);
     c.save();
     c.translate(x, y);
-    c.rotate((lon > 0 ? 0.25 : -0.2) - ef * 0.4 + perk * (lon > 0 ? -0.05 : 0.05));
-    const colr = lon > 0 ? tint(L.body, L.shade, 0.35) : L.body;
-    part(c, 0, -r * 0.22, r * 0.24 * k, r * 0.34 * k, 0, colr, L.shade, J, j, { fl: 1.5, lw: 0.65, flow: -0.6 });
+    c.rotate((far ? 0.24 : -0.24) + (far ? 1 : -1) * ef * 0.4 + perk * (far ? -0.05 : 0.05));
+    const colr = far ? tint(L.body, L.shade, 0.35 * sd) : L.body;
+    part(c, 0, -r * 0.22, r * 0.24 * k, r * 0.34 * k, 0, colr, L.shade, J, j, { fl: 1.1, flow: -0.6 });
     flat(c, 0.2, -r * 0.18, r * 0.12 * k, r * 0.2 * k, 0, L.inner, J, j + 2, 0);
     c.restore();
   }
@@ -663,39 +677,37 @@ function tuftEars(c, L, p, F, J, layer) {
 function dogFace(c, L, p, F, J) {
   const r = F.r;
   // 볼 털: 얼굴 아래로 복슬하게
-  part(c, F.X(-0.2, 0.55), r * 0.5, r * 0.5, r * 0.3, 0, L.head || L.body, L.shade, J, 150, { fl: 1.8, fd: 1 });
-  part(c, F.X(0.05, 0.62), r * 0.3, r * 0.34, r * 0.25, 0, L.muzzle || L.body, L.shade, J, 120, { fl: 1, lw: 0.6 });
+  part(c, F.X(-0.2 * F.side, 0.55), r * 0.5, r * 0.5, r * 0.3, 0, L.head || L.body, L.shade, J, 150, { fl: 1.3 });
+  part(c, F.X(0.05 * F.side, 0.62), r * 0.32, r * 0.32, r * 0.24, 0, L.muzzle || L.body, L.shade, J, 120, { fl: 0.8 });
 }
 function dogNose(c, L, p, F) {
   const r = F.r;
-  const x = F.X(0.04, 0.92);
-  const y = r * 0.16;
-  nose(c, x, y, 3, 2.2, L.nose || EYE);
-  openMouth(c, x, y + 1.7, p, 1);
+  const x = F.X(0.04 * F.side, 0.92);
+  const y = r * 0.17;
+  nose(c, x, y, 3.2, 2.3, L.nose || EYE);
 }
 
 function catFace(c, L, p, F, J) {
   const r = F.r;
   // 이마의 크림색 무늬
-  if (L.patch) flat(c, F.X(-0.75, 0.55), -r * 0.55, r * 0.42, r * 0.3, -0.3, L.patch, J, 160, 0.8);
-  part(c, F.X(0, 0.7), r * 0.3, r * 0.3, r * 0.22, 0, L.muzzle || L.body, L.shade, J, 120, { fl: 0.9, lw: 0.55 });
+  if (L.patch) flat(c, F.X(-0.15 * F.side, 0.5), -r * 0.62, r * 0.44, r * 0.26, 0, L.patch, J, 160, 0.7);
+  part(c, F.X(0, 0.7), r * 0.3, r * 0.3, r * 0.22, 0, L.muzzle || L.body, L.shade, J, 120, { fl: 0.7 });
 }
 function catNose(c, L, p, F) {
   const r = F.r;
-  const x = F.X(0.02, 0.9);
+  const x = F.X(0.02 * F.side, 0.9);
   const y = r * 0.2;
-  nose(c, x, y, 2, 1.4, L.nose, 0.35);
-  openMouth(c, x, y + 1.3, p, 0.4, 0.8);
+  nose(c, x, y, 2.2, 1.5, L.nose, 0.35);
   whiskers(c, x, y + 1.2, F.SX(0.5), alpha(L.whisker || '#8a8078', 0.55));
 }
 
 function bearFace(c, L, p, F, J) {
   const r = F.r;
-  part(c, F.X(0.06, 0.66), r * 0.32, r * 0.42, r * 0.31, 0, L.muzzle, tint(L.muzzle, L.shade, 0.35), J, 120, { fl: 1, lw: 0.6, tex: 2 });
+  part(c, F.X(0.06 * F.side, 0.66), r * 0.33, r * 0.4, r * 0.3, 0, L.muzzle, tint(L.muzzle, L.shade, 0.35), J, 120, { fl: 0.8 });
 }
 function bearNose(c, L, p, F) {
   const r = F.r;
-  const x = F.X(0.08, 0.98);
+  const x = F.X(0.08 * F.side, 0.98);
   const y = r * 0.2;
   nose(c, x, y, 3.6, 2.5, L.nose);
   c.strokeStyle = alpha('#3b2f28', 0.45);
@@ -704,18 +716,17 @@ function bearNose(c, L, p, F) {
   c.moveTo(x, y + 1.2);
   c.lineTo(x, y + 2.3);
   c.stroke();
-  openMouth(c, x, y + 2.4, p, 0.8);
 }
 
 function rabbitFace(c, L, p, F, J) {
   const r = F.r;
-  part(c, F.X(-0.25, 0.5), r * 0.42, r * 0.55, r * 0.32, 0, L.body, L.shade, J, 150, { fl: 1.4 });
-  part(c, F.X(0.02, 0.7), r * 0.32, r * 0.32, r * 0.24, 0, L.belly || L.body, L.shade, J, 120, { fl: 0.9, lw: 0.55 });
+  part(c, F.X(-0.25 * F.side, 0.5), r * 0.42, r * 0.55, r * 0.32, 0, L.body, L.shade, J, 150, { fl: 1 });
+  part(c, F.X(0.02 * F.side, 0.7), r * 0.32, r * 0.32, r * 0.24, 0, L.belly || L.body, L.shade, J, 120, { fl: 0.7 });
 }
 function rabbitNose(c, L, p, F) {
   const r = F.r;
   const tw = Math.sin((p.t || 0) * 13) * (Math.sin((p.t || 0) * 0.9) > 0.2 ? 0.25 : 0); // 코 오물오물
-  const x = F.X(0.02, 0.92);
+  const x = F.X(0.02 * F.side, 0.92);
   const y = r * 0.2 + tw;
   nose(c, x, y, 1.9, 1.3, L.nose, 0.3);
   c.strokeStyle = alpha('#8a6d70', 0.55);
@@ -724,22 +735,20 @@ function rabbitNose(c, L, p, F) {
   c.moveTo(x, y + 0.6);
   c.lineTo(x, y + 1.5);
   c.stroke();
-  openMouth(c, x, y + 1.6, p, 0, 0.7);
   whiskers(c, x, y + 1.1, F.SX(0.5), alpha('#ffffff', 0.7));
 }
 
 function squirrelFace(c, L, p, F, J) {
   const r = F.r;
   // 도토리를 넣은 듯 동그란 볼
-  part(c, F.X(-0.15, 0.55), r * 0.4, r * 0.48, r * 0.34, 0, L.belly, tint(L.belly, L.shade, 0.4), J, 150, { fl: 1.2 });
-  part(c, F.X(0.05, 0.7), r * 0.26, r * 0.28, r * 0.2, 0, L.belly, tint(L.belly, L.shade, 0.3), J, 120, { fl: 0.8, lw: 0.55 });
+  part(c, F.X(-0.15 * F.side, 0.55), r * 0.4, r * 0.48, r * 0.34, 0, L.belly, tint(L.belly, L.shade, 0.4), J, 150, { fl: 0.9 });
+  part(c, F.X(0.05 * F.side, 0.7), r * 0.26, r * 0.28, r * 0.2, 0, L.belly, tint(L.belly, L.shade, 0.3), J, 120, { fl: 0.6 });
 }
 function squirrelNose(c, L, p, F) {
   const r = F.r;
-  const x = F.X(0.04, 0.93);
-  const y = r * 0.12;
+  const x = F.X(0.04 * F.side, 0.93);
+  const y = r * 0.14;
   nose(c, x, y, 2, 1.4, L.nose, 0.35);
-  openMouth(c, x, y + 1.4, p, 0.3, 0.75);
 }
 
 /* ---------- 꼬리 ---------- */
@@ -855,11 +864,14 @@ function tube(c, P, rad, col, sh, J, j0, o = {}) {
     (o.tip ? tipP : rest).lineTo(X + Math.cos(a) * l * 0.6, Y + Math.sin(a) * l * 0.6);
   }
   c.lineCap = 'round';
-  c.lineWidth = o.lw ?? 0.5;
+  c.lineWidth = o.lw ?? 0.45;
+  c.globalAlpha = 0.55;
   c.strokeStyle = sh;
   c.stroke(low);
+  c.globalAlpha = 0.9;
   c.strokeStyle = col;
   c.stroke(rest);
+  c.globalAlpha = 1;
   if (o.tip) {
     c.strokeStyle = o.tip;
     c.stroke(tipP);
@@ -897,9 +909,9 @@ function plumeTail(c, L, p, x, y, A, J, s) {
   const a = (p.tail || 0) * 0.9 + A * 0.5 - s.lie * 0.5;
   const P = (dx, dy) => {
     const [u, v] = rot2(dx, dy, a);
-    return [x + u, y + v];
+    return [x + u * (0.22 + 0.78 * s.yk), y + v];
   };
-  tube(c, [P(1, 1), P(-5, -3), P(-7.5, -10.5), P(-1.5, -12.5)], (t) => 2.6 + 2.2 * Math.sin(Math.min(1, t * 1.3) * Math.PI * 0.5) - t * 0.6, L.tailCol || L.body, L.shade, J, 40, { fl: 2, tex: 4 });
+  tube(c, [P(1, 1), P(-5, -3), P(-7.5, -10.5), P(-1.5, -12.5)], (t) => 2.6 + 2.2 * Math.sin(Math.min(1, t * 1.3) * Math.PI * 0.5) - t * 0.6, L.tailCol || L.body, L.shade, J, 40, { fl: 1.5, tex: 3 });
 }
 
 /** 길게 휘어 올라간 꼬리 (고양이): 앉거나 엎드리면 발 옆으로 감는다 */
@@ -908,8 +920,9 @@ function catTail(c, L, p, x, y, A, J, s) {
   const down = Math.max(s.sit, s.lie);
   const L0 = [[0, 0], [-8, 1], [-12 + w * 0.3, -12 + w * 0.2], [-6 + w, -21]];
   const L1 = [[0, 0], [-6, 6], [-2, 10], [9 + w * 0.4, 10.2]];
-  const pts = L0.map((q, i) => [x + q[0] + (L1[i][0] - q[0]) * down, y + q[1] + (L1[i][1] - q[1]) * down]);
-  tube(c, pts, (t) => 2.5 - t * 0.35, L.tailCol || L.body, L.shade, J, 40, { fl: 1, tip: L.tailTip, tex: 4 });
+  const sq = 0.22 + 0.78 * s.yk;
+  const pts = L0.map((q, i) => [x + (q[0] + (L1[i][0] - q[0]) * down) * sq, y + q[1] + (L1[i][1] - q[1]) * down]);
+  tube(c, pts, (t) => 2.5 - t * 0.35, L.tailCol || L.body, L.shade, J, 40, { fl: 0.8, tip: L.tailTip, tex: 3 });
 }
 /** 동그랗고 작은 꼬리 (아기곰) */
 function stubTail(c, L, p, x, y, A, J) {
@@ -928,13 +941,13 @@ function bushyTail(c, L, p, x, y, A, J, s) {
   const fl = (p.tail || 0) * 3.5;
   const P = (dx, dy) => {
     const [u, v] = rot2(dx, dy, a);
-    return [x + u, y + v];
+    return [x + u * (0.22 + 0.78 * s.yk), y + v];
   };
   tube(
     c,
     [P(1, 2), P(-12, 0), P(-15 + fl, -20), P(-3 + fl * 1.3, -25)],
     (t) => 2.8 + 3.6 * Math.sin(Math.min(1, t * 1.7) * Math.PI * 0.5) - t * 0.4,
-    L.tailCol || L.body, L.shade, J, 40, { fl: 1.6, lw: 0.5, tex: 8, tip: L.tailTip },
+    L.tailCol || L.body, L.shade, J, 40, { fl: 1.2, lw: 0.45, tex: 6, tip: L.tailTip },
   );
 }
 
@@ -943,6 +956,7 @@ function bushyTail(c, L, p, x, y, A, J, s) {
 /* ------------------------------------------------------------ */
 
 function drawDuck(c, L, sp, p, J, G) {
+  const yk = G.yaw;
   const lie = clamp(p.lie);
   const sit = clamp(p.sit) * (1 - lie);
   const bow = clamp(p.bow || 0) * (1 - lie) * (1 - sit);
@@ -953,90 +967,95 @@ function drawDuck(c, L, sp, p, J, G) {
   const amp = p.legAmp;
   const ph = p.legPhase;
   const cy = -12.5 + nest * 4.8 + bow * 1.6;
-  const A = -0.08 + bow * 0.38 + nest * 0.05;
+  const A = (-0.08 + bow * 0.38 + nest * 0.05) * yk;
+  const Q = (x) => -1 + (x + 1) * yk;
+  const lat = (1 - yk) * 3.4;
 
   // 물갈퀴 발
   if (nest < 0.8) {
     for (const [o, x0, near] of [[Math.PI, 2.6, false], [0, -1.4, true]]) {
       const lf = Math.max(0, Math.cos(ph + o)) * amp * 3.4;
-      const fx = x0 + Math.sin(ph + o) * amp * 3.6;
-      const fc = near ? L.feet : tint(L.feet, L.feetShade, 0.7);
+      const fx = Q(x0 + Math.sin(ph + o) * amp * 3.6) + (near ? -lat : lat);
+      const fc = near ? L.feet : tint(L.feet, L.feetShade, 0.7 * yk);
       const fs = tint(L.feet, L.feetShade, 0.9);
       c.strokeStyle = fc;
       c.lineWidth = 1.7;
       c.lineCap = 'round';
       c.beginPath();
-      c.moveTo(x0 * 0.7, cy + 8);
+      c.moveTo(Q(x0 * 0.7) + (near ? -lat : lat) * 0.7, cy + 8);
       c.lineTo(fx, -1.6 - lf);
       c.stroke();
-      part(c, fx + 1.5, -1.1 - lf, 3.3, 1.4, -0.04 + lf * 0.1, fc, fs, J, near ? 200 : 210, { fl: 0, wob: 0.06 });
+      part(c, fx + 1.5 * yk, -1.1 - lf, 2.2 + 1.1 * yk, 1.4, (-0.04 + lf * 0.1) * yk, fc, fs, J, near ? 200 : 210, { fl: 0, wob: 0.06 });
     }
   }
 
-  // 꼬리 깃
-  part(c, -12 - nest * 0.5, cy - 3.4, 3.6, 2.4, -0.55 + (p.tail || 0) * 0.6, col, sh, J, 40, { fl: 1.6 });
-  // 몸통 (솜털 공)
-  part(c, -1, cy, 12.4, 10 + br * 0.25, A, col, sh, J, 0, { fl: 2, tex: 9, fd: 1.15 });
-  part(c, 5, cy + 1.6, 6.4, 6.8, A, L.light, tint(L.light, sh, 0.45), J, 20, { fl: 1.5 });
-
-  // 날개: 기분이 좋거나 놀라면 파닥
   const ef = p.earFlap || 0;
-  c.save();
-  c.translate(2.4, cy - 4.2);
-  c.rotate(-0.12 - Math.max(-0.2, ef) * 1.15 + bow * 0.35);
-  part(c, -5.4, 3.6, 7, 4.3, -0.28, tint(col, sh, 0.22), sh, J, 170, { fl: 1.5, tex: 3 });
-  c.restore();
+  const wing = (dir, colr, j) => {
+    c.save();
+    c.translate(Q(2.4) + dir * (1 - yk) * 7.5, cy - 4.2);
+    if (dir > 0) c.scale(-1, 1);
+    c.rotate(-0.12 - Math.max(-0.2, ef) * 1.15 + bow * 0.35);
+    part(c, -5.4 * (0.45 + 0.55 * yk), 3.6, 7 * (0.6 + 0.4 * yk), 4.3, -0.28, colr, sh, J, j, { fl: 1.2, tex: 2 });
+    c.restore();
+  };
+  // 마주 보면 먼 쪽 날개도 몸 옆으로 보인다
+  if (yk < 0.8) wing(1, tint(col, sh, 0.22 + 0.25 * yk), 172);
+  // 꼬리 깃
+  part(c, Q(-12 - nest * 0.5), cy - 3.4 - (1 - yk) * 2, 3.6, 2.4, (-0.55 + (p.tail || 0) * 0.6) * yk, col, sh, J, 40, { fl: 1.2 });
+  // 몸통 (솜털 공)
+  part(c, -1, cy, 10.6 + 1.8 * yk, 10 + br * 0.25, A, col, sh, J, 0, { fl: 1.5, tex: 6, fd: 1.15 });
+  part(c, Q(5), cy + 1.6, 6.4, 6.8, A, L.light, tint(L.light, sh, 0.45), J, 20, { fl: 1.1 });
+  // 날개: 기분이 좋거나 놀라면 파닥
+  wing(yk < 0.8 ? -1 : 0, tint(col, sh, 0.22), 170);
 
   // 머리 (목을 축으로)
   const chin = clamp(p.chin || 0) * lie;
   const dab = clamp(p.dig || 0);
   const preen = clamp(p.scratch || 0) * sit;
+  const nod = (p.headUp || 0) * (1 - dab) + dab * (0.9 + Math.sin(p.digPh) * 0.3) - bow * 0.2 + chin * 0.4 +
+    preen * (0.95 + Math.sin(p.scrPh) * 0.1) + (G.roll || 0) * -0.6;
   c.save();
-  c.translate(5.4 + chin * 1.2, cy - 5.8 + chin * 3.4 + br * 0.25);
-  c.rotate(
-    (p.headUp || 0) * (1 - dab) + dab * (0.9 + Math.sin(p.digPh) * 0.3) - bow * 0.2 + chin * 0.4 +
-      preen * (0.95 + Math.sin(p.scrPh) * 0.1) + (G.roll || 0) * -0.6,
-  );
-  c.translate(2.4, -8.6 - (p.perk || 0) * 1.1);
+  c.translate(Q(5.4) + chin * 1.2 * yk, cy - 5.8 + chin * 3.4 + br * 0.25 + nod * 4 * (1 - yk));
+  c.rotate(nod * (0.25 + 0.75 * yk));
+  c.translate(2.4 * yk, -8.6 - (p.perk || 0) * 1.1);
   c.rotate(p.headTilt || 0);
-  duckHead(c, L, sp, p, J);
+  duckHead(c, L, sp, p, J, Math.max(clamp(p.turn || 0), 1 - yk));
   c.restore();
 }
 
-function duckHead(c, L, sp, p, J) {
-  const F = frame(sp, p);
+function duckHead(c, L, sp, p, J, turn) {
+  const F = frame(sp, turn);
   const r = F.r;
   const col = L.head || L.body;
   const sh = L.shade;
   // 목
-  part(c, -1.6, r * 0.62, r * 0.55, r * 0.6, 0, col, sh, J, 140, { fl: 1.5 });
-  part(c, 0, 0, r, r * 0.96, 0, col, sh, J, 110, { fl: 1.8, tex: 5, fd: 1.15 });
+  part(c, -1.6 * F.side, r * 0.62, r * 0.55, r * 0.6, 0, col, sh, J, 140, { fl: 1.1 });
+  part(c, 0, 0, r, r * 0.96, 0, col, sh, J, 110, { fl: 1.3, fd: 1.15 });
   // 정수리의 솜털 몇 가닥
   c.strokeStyle = col;
   c.lineWidth = 0.7;
   c.lineCap = 'round';
   c.beginPath();
   for (let i = 0; i < 4; i++) {
-    const x = F.X(-0.6 + i * 0.32, 0.4);
+    const x = F.X(-0.48 + i * 0.32, 0.4);
     c.moveTo(x, -r * 0.9);
     c.quadraticCurveTo(x - 0.4, -r * 1.12, x - 1.4 + i * 0.4, -r * 1.22);
   }
   c.stroke();
-  // 눈
-  const st = p.blink ? 'closed' : p.eye;
-  eye(c, F.X(-0.55), -r * 0.08, 1.15, st, F.SX(-0.55));
-  eye(c, F.X(0.55), -r * 0.1, 1.08, st, F.SX(0.55));
-  // 부리: 벌리면 아래 부리가 내려간다
-  const open = clamp((p.mouth || 0) * 0.6 + (p.yawn || 0));
-  const side = F.th / 0.46;
-  const bx = F.X(0, 0.86) + side * 2.6;
-  const by = r * 0.22;
-  const rx = 3.4 + side * 0.6;
-  part(c, bx + side * 0.4, by + 1.1 + open * 1.8, rx * 0.86, 1.25, open * 0.3, L.billShade, tint(L.billShade, '#8a4a20', 0.3), J, 180, { fl: 0, wob: 0.04 });
-  part(c, bx, by, rx, 1.9, -0.05 * side, L.bill, L.billShade, J, 184, { fl: 0, wob: 0.04 });
-  c.fillStyle = alpha('#8a4a20', 0.55);
+  // 눈: 늘 같은 작은 점
+  const closed = p.blink || p.eye === 'closed';
+  eye(c, F.X(-0.52), -r * 0.02, sp.head.eyeR, closed, F.SX(-0.52));
+  eye(c, F.X(0.52), -r * 0.02 - 0.15 * F.side, sp.head.eyeR * (1 - 0.05 * F.side), closed, F.SX(0.52));
+  // 부리 (늘 다문 채로)
+  const side = F.side;
+  const bx = F.X(0, 0.86) + side * 2.2;
+  const by = r * 0.26;
+  const rx = 3.2 + side * 0.5;
+  part(c, bx + side * 0.4, by + 1.1, rx * 0.86, 1.2, 0, L.billShade, tint(L.billShade, '#8a4a20', 0.3), J, 180, { fl: 0, wob: 0.04 });
+  part(c, bx, by, rx, 1.85, -0.05 * side, L.bill, L.billShade, J, 184, { fl: 0, wob: 0.04 });
+  c.fillStyle = alpha('#8a4a20', 0.5);
   c.beginPath();
-  c.ellipse(bx + side * 1.2 - 0.6, by - 0.7, 0.35, 0.22, 0, 0, TAU);
+  c.ellipse(bx + side * 1.2 - 0.6 * side, by - 0.7, 0.32, 0.2, 0, 0, TAU);
   c.fill();
 }
 
@@ -1046,38 +1065,38 @@ function duckHead(c, L, sp, p, J) {
 
 const SPECIES = {
   dog: {
-    draw: drawQuad, gait: 'walk', shadow: 19, size: 1,
-    body: { cx: -1, rx: 14, ry: 10.6, leg: 6.6, legW: 7.4, sitA: 0.5, fl: 2.1 },
-    head: { x: 5, y: -8.4, r: 12, rx: 1.04, ry: 0.96, drop: 6.5, eyeLon: 0.5, eyeY: -0.05, eyeR: 1.32, fl: 2 },
+    draw: drawQuad, gait: 'walk', shadow: 18, size: 1,
+    body: { cx: -1, rx: 12.6, ry: 10, leg: 5.6, legW: 7.2, sitA: 0.5, fl: 1.5 },
+    head: { x: 4.4, y: -8, r: 13, rx: 1.05, ry: 0.97, drop: 6.5, eyeLon: 0.46, eyeY: 0.05, eyeR: 1.55, fl: 1.5 },
     ears: floppyEars, face: dogFace, nose: dogNose, tail: plumeTail,
   },
   cat: {
-    draw: drawQuad, gait: 'walk', shadow: 19, size: 1,
-    body: { cx: -1, rx: 14.4, ry: 8.4, leg: 9, legW: 5.6, sitA: 0.62, fl: 1 },
-    head: { x: 4.6, y: -7.4, r: 10.4, rx: 1.06, ry: 0.94, drop: 7, eyeLon: 0.5, eyeY: -0.02, eyeR: 1.22, fl: 1 },
+    draw: drawQuad, gait: 'walk', shadow: 18, size: 1,
+    body: { cx: -1, rx: 12.8, ry: 8.2, leg: 7.4, legW: 5.6, sitA: 0.62, fl: 0.8 },
+    head: { x: 4.2, y: -7.2, r: 11.6, rx: 1.07, ry: 0.93, drop: 7, eyeLon: 0.48, eyeY: 0.07, eyeR: 1.48, fl: 0.8 },
     ears: pointEars, face: catFace, nose: catNose, tail: catTail,
   },
   bear: {
-    draw: drawQuad, gait: 'lumber', shadow: 20, size: 1,
-    body: { cx: -1, rx: 15, ry: 11.6, leg: 6.6, legW: 8.6, sitA: 0.5, fl: 0.95 },
-    head: { x: 5, y: -8.2, r: 12, rx: 1.04, ry: 0.97, drop: 6.5, eyeLon: 0.5, eyeY: -0.1, eyeR: 1.35, fl: 0.9 },
+    draw: drawQuad, gait: 'lumber', shadow: 19, size: 1,
+    body: { cx: -1, rx: 13.6, ry: 11, leg: 5.6, legW: 8.4, sitA: 0.5, fl: 0.8 },
+    head: { x: 4.6, y: -8, r: 13, rx: 1.04, ry: 0.97, drop: 6.5, eyeLon: 0.46, eyeY: 0.0, eyeR: 1.5, fl: 0.8 },
     ears: roundEars, face: bearFace, nose: bearNose, tail: stubTail,
   },
   rabbit: {
-    draw: drawQuad, gait: 'hop', shadow: 17, size: 1.02,
-    body: { cx: -1.5, rx: 12.4, ry: 9.6, leg: 3.4, legW: 3.8, foreW: 0.9, sitA: 0.66, tilt: 0.06, hind: 'haunch', foot: 6.2, fl: 1.2 },
-    head: { x: 4.4, y: -7.4, r: 9.4, rx: 1.06, ry: 0.95, drop: 5.5, eyeLon: 0.56, eyeY: -0.06, eyeR: 1.22, fl: 1.1 },
+    draw: drawQuad, gait: 'hop', shadow: 16, size: 1.02,
+    body: { cx: -1.5, rx: 11.6, ry: 9.4, leg: 3.2, legW: 3.8, foreW: 0.9, sitA: 0.66, tilt: 0.06, hind: 'haunch', foot: 5.8, fl: 1 },
+    head: { x: 4.2, y: -7.6, r: 10.4, rx: 1.06, ry: 0.95, drop: 5.5, eyeLon: 0.52, eyeY: 0.02, eyeR: 1.45, fl: 1 },
     ears: longEars, face: rabbitFace, nose: rabbitNose, tail: cottonTail,
   },
   squirrel: {
-    draw: drawQuad, gait: 'bound', shadow: 14, size: 1.08,
-    body: { cx: -0.5, rx: 9.8, ry: 8.4, leg: 4.4, legW: 3.6, foreW: 0.85, sitA: 0.78, tilt: -0.28, hind: 'haunch', foot: 4.8, paws: 'chest', fl: 1.2 },
-    head: { x: 4, y: -7.4, r: 8.6, rx: 1.04, ry: 0.96, drop: 5, eyeLon: 0.52, eyeY: -0.08, eyeR: 1.2, fl: 1.1 },
+    draw: drawQuad, gait: 'bound', shadow: 14, size: 1.06,
+    body: { cx: -0.5, rx: 9.4, ry: 8.2, leg: 4.2, legW: 3.6, foreW: 0.85, sitA: 0.78, tilt: -0.28, hind: 'haunch', foot: 4.6, paws: 'chest', fl: 1 },
+    head: { x: 3.8, y: -7.6, r: 9.6, rx: 1.04, ry: 0.96, drop: 5, eyeLon: 0.5, eyeY: 0.0, eyeR: 1.45, fl: 1 },
     ears: tuftEars, face: squirrelFace, nose: squirrelNose, tail: bushyTail,
   },
   duck: {
-    draw: drawDuck, gait: 'waddle', shadow: 14, size: 1.08,
-    head: { r: 8.8 },
+    draw: drawDuck, gait: 'waddle', shadow: 14, size: 1.06,
+    head: { r: 9.8, eyeR: 1.38 },
   },
 };
 
@@ -1112,6 +1131,9 @@ export function drawCritter(ctx, L, J, p, scale) {
   const k = scale * (sp.size || 1);
   const face = p.face ?? p.dir;
   const G = gaitOf(sp.gait, p);
+  // 돌아서기: 종이처럼 납작해지지 않고, 몸을 돌리며 잠깐 우리를 마주 본다
+  const af = clamp(Math.abs(face));
+  G.yaw = af * af * (3 - 2 * af);
   const hopping = sp.gait === 'hop' || sp.gait === 'bound';
   const up = p.jump + (hopping ? G.lift : p.bob + G.lift);
   ctx.save();
@@ -1121,12 +1143,10 @@ export function drawCritter(ctx, L, J, p, scale) {
   const shk = 1 - Math.min(up, 30) / 42;
   ctx.fillStyle = 'rgba(38,58,28,0.15)';
   ctx.beginPath();
-  ctx.ellipse(face * 1.5 * k, 0.6 * k, sp.shadow * shk * (1 + p.lie * 0.2) * k, 3.3 * shk * k, 0, 0, TAU);
+  ctx.ellipse(face * 1.5 * k, 0.6 * k, sp.shadow * shk * (1 + p.lie * 0.2) * (0.6 + 0.4 * G.yaw) * k, 3.3 * shk * k, 0, 0, TAU);
   ctx.fill();
 
-  // 돌아설 때는 잠깐 납작해졌다가 반대쪽으로 펴진다
-  const fs = (face < 0 ? -1 : 1) * Math.max(0.14, Math.abs(face));
-  ctx.scale(k * fs, k);
+  ctx.scale(k * (face < 0 ? -1 : 1), k);
   ctx.translate(0, -up);
   const sq = p.sq || 0;
   if (sq) ctx.scale(1 - sq * 0.5, 1 + sq);
