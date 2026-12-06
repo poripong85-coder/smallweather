@@ -1,6 +1,7 @@
 // 작은 날씨 · 저장소
 // 모든 기록은 이 기기의 브라우저(localStorage)에만 저장돼요. 쓸 수 없는 환경이면 메모리에서만 살아 있어요.
 import { dateKey } from './time.js';
+import { canonId } from './data/dogs.js';
 
 const KEY = 'smallweather.v1';
 const listeners = new Set();
@@ -29,7 +30,11 @@ function read() {
     localStorage.setItem(probe, '1');
     localStorage.removeItem(probe);
     const raw = localStorage.getItem(KEY);
-    if (raw) return Object.assign(fresh(), JSON.parse(raw));
+    if (raw) {
+      const s = Object.assign(fresh(), JSON.parse(raw));
+      if (s.dog) s.dog.id = canonId(s.dog.id); // 예전 친구 이름표를 새 이름표로
+      return s;
+    }
   } catch (e) {
     persistent = false;
   }

@@ -49,7 +49,7 @@ export const GARDEN = [
 /** 그림책 (수익 모델 3) */
 export const BOOK = { price: 19000, name: '실물 계절 그림책' };
 
-/** 강아지가 당신에게 물어 오는 작은 선물 */
+/** 친구가 당신에게 물어 오는 작은 선물 */
 export const PRESENTS = {
   spring: { id: 'dandelion', name: '민들레 한 송이', line: '{dog이}가 민들레 한 송이를 물어 왔어요. 당신에게 주는 선물이래요.' },
   summer: { id: 'clover', name: '네잎클로버', line: '{dog이}가 네잎클로버를 물어 왔어요. 당신에게 주는 선물이래요.' },
@@ -74,6 +74,6 @@ export const ANNIV = {
 };
 
 export const ADOPT_ENTRY = ['처음 만난 날', '{dog이}가 우리 정원에 왔어요. 낯선 풀 냄새를 오래오래 맡았어요.'];
-export const REHOMED_ENTRY = ['새 집에 온 날', '{dog이}가 {from}님의 편지를 품고 우리 정원에 왔어요. 조심조심 꼬리를 흔들었어요.'];
+export const REHOMED_ENTRY = ['새 집에 온 날', '{dog이}가 {from}님의 편지를 품고 우리 정원에 왔어요. 조심조심 주위를 둘러보았어요.'];
 export const REST_ENTRY = ['함께 쉬어 간 날', '{dog이}가 당신 곁에 기대어 함께 숨을 골랐어요. 아무것도 하지 않아도 괜찮은 시간이었어요.'];
 export const PRESENT_ENTRY_TITLE = '{dog이}의 선물';

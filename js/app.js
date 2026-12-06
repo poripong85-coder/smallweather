@@ -11,6 +11,7 @@ import { diaryView } from './views/diary.js';
 import { dogView } from './views/dog.js';
 import { openGarden, openSettings } from './views/sheets.js';
 import { decodeLetter, pendingLetterCode } from './letter.js';
+import { dogById } from './data/dogs.js';
 import { toast } from './ui.js';
 import { track } from './analytics.js';
 
@@ -105,6 +106,9 @@ const app = {
 };
 
 function $$tabs(name) {
+  // 세 번째 탭은 함께 사는 친구의 종류로 불러요 (나의 고양이, 나의 아기곰…)
+  const mine = document.querySelector('.tab[data-view="dog"] span');
+  if (mine) mine.textContent = S.dog ? `나의 ${dogById(S.dog.id).species}` : '나의 친구';
   document.querySelectorAll('.tab').forEach((t) => {
     if (t.dataset.view === name) t.setAttribute('aria-current', 'page');
     else t.removeAttribute('aria-current');
@@ -127,7 +131,7 @@ function buildShell() {
       <nav class="tabs" aria-label="작은 날씨">
         <a class="tab" href="#home" data-view="home">${icon('home')}<span>우리의 정원</span></a>
         <a class="tab" href="#diary" data-view="diary">${icon('book')}<span>계절 일기</span></a>
-        <a class="tab" href="#dog" data-view="dog">${icon('heart')}<span>나의 강아지</span></a>
+        <a class="tab" href="#dog" data-view="dog">${icon('heart')}<span>나의 친구</span></a>
       </nav>
       <div id="layer"></div>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>

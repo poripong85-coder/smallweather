@@ -128,8 +128,9 @@ export class Scene {
       this.dog = null;
       return;
     }
-    if (this.dog && this.dog.def.id === id) return;
-    this.dog = new Pup(dogById(id));
+    const def = dogById(id);
+    if (this.dog && this.dog.def.id === def.id) return;
+    this.dog = new Pup(def);
     this.dog.placed = false;
   }
 
@@ -157,7 +158,7 @@ export class Scene {
     this.canvas.width = Math.round(W * d);
     this.canvas.height = Math.round(H * d);
     this.G = geo(W, H, this.world.theme);
-    this.S = clamp((Math.min(W, H * 0.9) * 0.2) / 56, 0.8, 1.85);
+    this.S = clamp((Math.min(W, H * 0.9) * 0.23) / 56, 0.85, 2);
     this.clouds = [0, 1, 2].map((i) => ({
       img: cloudSprite(W * 0.55, H * 0.13, 'cloud' + i),
       w: W * 0.55,

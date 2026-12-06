@@ -85,14 +85,14 @@ export function notePresent() {
 export function noteAdoption(rehomed = false, fromName = '') {
   const c = ctxFor(S.dog);
   if (rehomed) {
-    return addEntry({ type: 'adopt', act: 'sit', title: '새 집에 온 날', text: fill('{dog이}가 {from}님의 편지를 품고 우리 정원에 왔어요. 조심조심 꼬리를 흔들었어요.', { ...c, from: fromName || '이전 반려인' }), key: 'adopt' });
+    return addEntry({ type: 'adopt', act: 'sit', title: '새 집에 온 날', text: fill('{dog이}가 {from}님의 편지를 품고 우리 정원에 왔어요. 조심조심 주위를 둘러보았어요.', { ...c, from: fromName || '이전 반려인' }), key: 'adopt' });
   }
   return addEntry({ type: 'adopt', act: 'stand', title: ADOPT_ENTRY[0], text: fill(ADOPT_ENTRY[1], c), key: 'adopt' });
 }
 
 /**
  * 하루의 첫 방문에 하는 일
- *  - 비어 있던 날들에 강아지가 혼자 보낸 하루를 몇 장 적어 둔다 (죄책감 대신 평화로운 소식)
+ *  - 비어 있던 날들에 친구가 혼자 보낸 하루를 몇 장 적어 둔다 (죄책감 대신 평화로운 소식)
  *  - 계절이 바뀌었으면 적는다
  *  - 함께한 날 기념일
  */

@@ -1,4 +1,4 @@
-// 작은 날씨 · 나의 강아지 (프로필, 이야기, 편지, 재입양)
+// 작은 날씨 · 나의 친구 (프로필, 이야기, 편지, 재입양)
 import { S, commit } from '../store.js';
 import { dogById, LOVE_WORD } from '../data/dogs.js';
 import { EXPS } from '../data/world.js';
@@ -23,6 +23,7 @@ export function dogView(app) {
   const el = h(`<section class="page mydog">
     <div class="page-hero tall"><img alt="${esc(dog.name)}의 모습" src="${hero}"></div>
     <h1 class="page-title">${esc(dog.name)}</h1>
+    <p class="page-kind">${esc(def.species)}</p>
     <p class="page-sub">${esc(def.tagline)}</p>
     <div class="chips center">${def.tags.map(([k, n]) => `<span class="chip">${icon(k)}${n}</span>`).join('')}</div>
 
@@ -81,7 +82,7 @@ export function openRehome(app) {
   const body = h(`<div class="rehome">
     <div class="step" data-step="1">
       <h2 class="sheet-title">새로운 반려인 찾아주기</h2>
-      <p class="sheet-sub">작은 날씨에서는 강아지를 다른 아이로 바꿀 수 없어요. 대신, 더 이상 함께하기 어려울 때 ${esc(nick)}가 새 가족을 만날 수 있도록 편지를 써서 보낼 수 있어요.</p>
+      <p class="sheet-sub">작은 날씨에서는 함께하는 친구를 다른 아이로 바꿀 수 없어요. 대신, 더 이상 함께하기 어려울 때 ${esc(nick)}가 새 가족을 만날 수 있도록 편지를 써서 보낼 수 있어요.</p>
       <ul class="steps-list">
         <li>${icon('letter')}<span>새 반려인에게 전할 편지를 써요.</span></li>
         <li>${icon('book')}<span>${esc(nick)}의 이름과 일기 일부가 편지에 담겨요.</span></li>

@@ -25,7 +25,7 @@ export function welcomeView(app) {
     </div>
     <div class="onb-body">
       <h1 class="onb-title">작은 친구를 만나기 전에</h1>
-      <p class="onb-lead">이곳의 강아지들은 수집하는 대상이 아니라,<br>함께 계절을 살아갈 작은 친구입니다.</p>
+      <p class="onb-lead">이곳의 동물 친구들은 수집하는 대상이 아니라,<br>함께 계절을 살아갈 작은 친구입니다.</p>
       ${past ? `<p class="onb-past">${esc(casual(past.name))}는 새로운 계절로 떠났어요. 마음이 준비되면, 새 친구를 만나도 괜찮아요.</p>` : ''}
       <ul class="principles">
         <li><span class="pi">${icon('heart')}</span><div><b>교체보다 함께하기</b><small>한 번 만난 아이와 끝까지 계절을 나눠요.</small></div></li>
@@ -43,7 +43,7 @@ export function welcomeView(app) {
   </section>`);
   el.querySelector('[data-go-meet]').addEventListener('click', () => app.go('meet'));
   el.querySelector('[data-letter]').addEventListener('click', () => openLetterInput(app));
-  // 살아 움직이는 작은 들판: 강아지를 톡 누르면 반가워하고, 풀밭을 누르면 다가와요
+  // 살아 움직이는 작은 들판: 친구를 톡 누르면 반가워하고, 풀밭을 누르면 다가와요
   const scene = new Scene();
   scene.noRest = true;
   scene.setCalm(S.prefs.calm);
@@ -55,10 +55,18 @@ export function welcomeView(app) {
 }
 
 /* ---------- 2. 오늘 만날 수 있는 아이들 ---------- */
-const PORTRAIT = { monggeul: ['drizzle', 'splash', 'spring'], toto: ['wind', 'zoom', 'summer'], bami: ['star', 'gaze', 'summer', 19.3], bori: ['sun', 'bask', 'autumn'], kongi: ['leaf', 'roll', 'autumn'] };
+// 저마다 가장 좋아하는 날씨 속에서 처음 만나요
+const PORTRAIT = {
+  monggeul: ['wind', 'zoom', 'spring'],
+  bori: ['sun', 'bask', 'summer'],
+  kongi: ['snow', 'gaze', 'winter'],
+  bangul: ['drizzle', 'splash', 'spring'],
+  boreum: ['star', 'gaze', 'autumn', 19.3],
+  tori: ['leaf', 'sit', 'autumn'],
+};
 
 export function portrait(id, w = 150, hgt = 116) {
-  const [exp, act, season, hour] = PORTRAIT[id];
+  const [exp, act, season, hour] = PORTRAIT[dogById(id).id] || ['sun', 'sit', 'spring'];
   return snapshot({ w, h: hgt, season, hour: hour ?? 13, exp, act: act === 'roll' ? 'hop' : act, dogId: id, dogX: 0.5, dogScale: (hgt * 0.62) / 56 });
 }
 
@@ -78,7 +86,7 @@ export function meetView(app) {
           <button class="dog-card" role="radio" aria-checked="false" data-id="${d.id}" type="button">
             <img alt="" src="${portrait(d.id)}">
             <div class="dc-body">
-              <h2>${d.name}</h2>
+              <h2>${d.name}<small>${d.species}</small></h2>
               <p>${d.tagline}</p>
               <div class="chips">${d.tags.map(([k, n]) => `<span class="chip">${icon(k)}${n}</span>`).join('')}</div>
               <div class="dc-story">${d.story.map((s) => `<p>${s}</p>`).join('')}</div>
@@ -208,7 +216,7 @@ function adoptFromLetter(app, L, owner) {
   const today = dateKey();
   S.owner = owner;
   const dogUid = L.g || uid();
-  S.dog = { uid: dogUid, id: L.d, name: L.n, adoptedAt: L.a || today, homeSince: today, history: L.h || [], letters: L.l || [], tried: L.tr || {} };
+  S.dog = { uid: dogUid, id: dogById(L.d).id, name: L.n, adoptedAt: L.a || today, homeSince: today, history: L.h || [], letters: L.l || [], tried: L.tr || {} };
   const seen = new Set(S.diary.filter((e) => e.uid === dogUid).map((e) => e.date + e.title));
   (L.m || []).forEach((m, i) => {
     if (seen.has(m.d + m.t)) return;

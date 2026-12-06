@@ -26,7 +26,7 @@ export function openGarden(app) {
   const season = seasonOf();
   const body = h(`<div class="garden">
     <h2 class="sheet-title">정원 가꾸기</h2>
-    <p class="sheet-sub">작은 날씨는 강아지를 팔지 않아요. 풍경 테마와 정원, 계절 그림책으로 운영될 예정이에요. 지금은 베타 기간이라 모두 무료로 써 볼 수 있어요.</p>
+    <p class="sheet-sub">작은 날씨는 동물 친구를 팔지 않아요. 풍경 테마와 정원, 계절 그림책으로 운영될 예정이에요. 지금은 베타 기간이라 모두 무료로 써 볼 수 있어요.</p>
     <h3 class="sub-title">풍경 테마</h3>
     <div class="theme-grid">
       ${THEMES.map((t) => `
@@ -87,8 +87,8 @@ export function openSettings(app) {
     <ul class="promise">
       <li>경쟁도, 순위도, 레벨도 없어요.</li>
       <li>알림으로 부르지 않아요. 오고 싶을 때 오면 돼요.</li>
-      <li>강아지는 배고프거나 아프지 않아요. 자기만의 하루를 평화롭게 살아요.</li>
-      <li>강아지를 팔지 않아요.</li>
+      <li>친구들은 배고프거나 아프지 않아요. 자기만의 하루를 평화롭게 살아요.</li>
+      <li>동물 친구를 팔지 않아요.</li>
     </ul>
     <button class="link" type="button" data-pledge>반려인 서약 다시 읽기</button>
 
@@ -104,7 +104,7 @@ export function openSettings(app) {
     </div>
 
     <h3 class="sub-title">모든 기록 지우기</h3>
-    <p class="fine">강아지와 일기가 모두 사라지고 되돌릴 수 없어요. 다른 반려인에게 보내려면 ‘나의 강아지 → 새로운 반려인 찾아주기’를 이용해 주세요.</p>
+    <p class="fine">함께하는 친구와 일기가 모두 사라지고 되돌릴 수 없어요. 다른 반려인에게 보내려면 ‘나의 친구 → 새로운 반려인 찾아주기’를 이용해 주세요.</p>
     <button class="btn danger wide hold" type="button"><span class="hold-fill" aria-hidden="true"></span><span class="hold-label">꾹 눌러 모두 지우기</span></button>
   </div>`);
   const sh = sheet(body, { label: '설정', cls: 'tall' });
